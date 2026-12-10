@@ -1,6 +1,6 @@
 # RiskDiff status
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 Budget: ~56,540 SU left (143,458 of 200,000 used). Core run is estimated at 3,400–9,800 SU.
 Keep at least 25,000 SU in reserve.
 
@@ -119,6 +119,9 @@ Keep at least 25,000 SU in reserve.
 - Dec 9: Savio maintenance reservations (rolling reboots): savio3 incl. A40 nodes from Dec 10 09:00,
   savio2 and savio4 (A5000) from Dec 15/17. Expect longer queue waits; jobs resume where they stopped.
 
+- Dec 10: parse moved to savio3_htc (`bin/submit 03_parse --partition=savio3_htc --cpus-per-task=32`)
+  because savio3 is reserved for maintenance with no end time; costs ~2.5x more but keeps the schedule.
+
 ## Waiting on
 
 | Item | Asked | Answer |
@@ -130,8 +133,11 @@ Keep at least 25,000 SU in reserve.
 | Date | Step | Job ID | Result / notes |
 | --- | --- | --- | --- |
 | 2026-12-09 | 00_smoke_cpu | 42814094 | passed: SEC, Hugging Face, PyPI all 200 from compute nodes |
-| 2026-12-09 | 00_smoke_gpu | 42814095 | running (installing vLLM) |
-| 2026-12-09 | 01b_models | 42814096 | running: main model downloaded, others in progress |
+| 2026-12-09 | 00_smoke_gpu | 42814095 | FAILED: venv on system python3.12 has no Python.h; Triton can't compile its helper. Fixed setup_env.sh (uses `RD_PYTHON_MODULE`), venv rebuilt Dec 10 |
+| 2026-12-09 | 01b_models | 42814096 | done: all 5 models OK |
 | 2026-12-09 | 01_manifest | 42814097 | done in 85 s: 159,237 10-Ks, 2,215,761 8-Ks, 47,835 companies |
-| 2026-12-09 | 02_download | 42814098 | running at 5 req/s, ~8 min per shard (~9 h total); shard 000: 2,512/2,514 ok, 5.2 GB |
-| 2026-12-09 | 03_parse | 42814099 | pending (after download) |
+| 2026-12-09 | 02_download | 42814098 | done in 8.9 h: 159,019 ok, 218 failed (0.14%), 340 GB |
+| 2026-12-09 | 03_parse | 42814099 | cancelled Dec 10: stuck behind savio3 maintenance |
+| 2026-12-10 | 00_smoke_gpu | 42842575 | retry on A5000 (A40 nodes in maintenance) |
+| 2026-12-10 | 02_download | 42842576 | `--retry-failed` for the 218 failures |
+| 2026-12-10 | 03_parse | 42842577 | on savio3_htc, 32 cores (~85 SU/h, est. 170-430 SU), after the retry |
