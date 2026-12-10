@@ -12,7 +12,12 @@ for s in $(seq "$TASK" "$RD_EXTRACT_TASKS" $((RD_NUM_SHARDS-1))); do
   [[ -f "$RD_ROOT/parsed/risk_factors_$ss.parquet" ]] || { echo "shard $ss not parsed yet"; continue; }
   todo+=("$ss")
 done
-[[ ${#todo[@]} -eq 0 ]] && { echo "nothing to do"; exit 0; }
+n_done=$( (ls "$RD_ROOT/llm/$RD_RUN_NAME"/shard_*/_DONE 2>/dev/null || true) | wc -l)
+if [[ ${#todo[@]} -eq 0 ]]; then
+  echo "nothing to do ($n_done of $RD_NUM_SHARDS shards done)"
+  (( n_done >= RD_NUM_SHARDS )) && chain_finish
+  exit 0
+fi
 echo "shards: ${todo[*]}"
 start_vllm "$RD_MODEL"
 for ss in "${todo[@]}"; do

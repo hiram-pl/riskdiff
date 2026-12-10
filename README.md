@@ -78,10 +78,14 @@ or most rows in `other`.
 ## 4. Full run (unattended through finals)
 
 ```bash
-bin/submit 05_extract        # 16 array tasks, at most 6 GPUs at a time
-bin/submit 07_teacher        # bigger model on a 50,000-row stratified sample
-bin/submit 06_embed          # 8 tasks on A5000s
+bin/submit 05_extract --chain 4   # 16 array tasks, at most 6 GPUs at a time
+bin/submit 07_teacher --chain 3   # bigger model on a 50,000-row stratified sample
+bin/submit 06_embed   --chain 2   # 8 tasks on A5000s
 ```
+
+GPU jobs are capped at 8 h on `_ica` QoS. `--chain N` queues N copies of the step, each starting
+when the previous ends, so the step finishes without manual resubmits. A copy with nothing left to
+do exits in about a minute and cancels the rest of its chain, so extra links cost almost nothing.
 
 Check progress any time (login node, costs nothing):
 
@@ -89,7 +93,8 @@ Check progress any time (login node, costs nothing):
 source config.env && source $RD_VENV/bin/activate && python -m riskdiff.status
 ```
 
-If tasks hit the time limit or a node dies, just resubmit the same step.
+If a chain runs out before the step is done, or a node dies, just resubmit the same step (with
+`--chain` again if a lot is left).
 
 ## 5. Copy results off scratch (before you leave for break)
 

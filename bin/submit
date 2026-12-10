@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Submit a pipeline step with the right account, partition, GPU flags and log path.
 #
-#   bin/submit <step> [extra sbatch flags]
+#   bin/submit <step> [--chain N] [extra sbatch flags]
+#
+# --chain N submits N copies of a resumable step, each starting when the previous one ends
+# (afterany), so a long step finishes across the 8 h GPU limit without anyone resubmitting.
+# A link with nothing left to do exits within a minute and cancels the remaining links.
+# Allowed for: 02_download 05_extract 06_embed 07_teacher. To wait for the whole chain, depend
+# on the last ID:  bin/submit 05_extract --chain 6 | awk '/Submitted/{id=$4} END{print id}'
 #
 # Steps (see README):  00_smoke_cpu  00_smoke_gpu  01_manifest  01b_models  02_download
 #                      03_parse  04_pilot  05_extract  06_embed  07_teacher
@@ -14,6 +20,15 @@ source "$REPO/config.env"
 cd "$REPO"
 
 step="${1:-}"; shift || true
+chain=1
+args=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --chain)   chain="${2:?--chain needs a number}"; shift 2 ;;
+    --chain=*) chain="${1#--chain=}"; shift ;;
+    *)         args+=("$1"); shift ;;
+  esac
+done
 script="slurm/${step}.sbatch"
 if [[ -z "$step" || ! -f "$script" ]]; then
   echo "usage: bin/submit <step> [sbatch flags]"; echo "steps:"; ls slurm/*.sbatch | xargs -n1 basename | sed 's/.sbatch//'
@@ -21,6 +36,13 @@ if [[ -z "$step" || ! -f "$script" ]]; then
 fi
 if [[ "$ACCOUNT" == *CHANGEME* ]]; then echo "Set ACCOUNT in config.local.env first (see config.env)."; exit 1; fi
 mkdir -p "$RD_ROOT/logs"
+if ! [[ "$chain" =~ ^[1-9][0-9]*$ ]]; then echo "--chain needs a positive number"; exit 1; fi
+if (( chain > 1 )); then
+  case "$step" in
+    02_download|05_extract|06_embed|07_teacher) ;;
+    *) echo "--chain is only for resumable long steps (02_download 05_extract 06_embed 07_teacher)"; exit 1 ;;
+  esac
+fi
 
 gpu_flags() {
   case "$1" in
@@ -41,5 +63,18 @@ case "$step" in
               extra+=("--array=0-7%4") ;;
 esac
 
-set -x
-sbatch --account="$ACCOUNT" --output="$RD_ROOT/logs/%x_%A_%a.out" --export=ALL "${extra[@]}" "$@" "$script"
+base=(sbatch --parsable --account="$ACCOUNT" --output="$RD_ROOT/logs/%x_%A_%a.out")
+prev=""
+ids=()
+for ((i = 1; i <= chain; i++)); do
+  dep=()
+  [[ -n "$prev" ]] && dep=("--dependency=afterany:$prev")
+  export RD_CHAIN=$(( chain > 1 ? 1 : 0 ))
+  (set -x; "${base[@]}" --export=ALL "${extra[@]+"${extra[@]}"}" "${args[@]+"${args[@]}"}" "${dep[@]+"${dep[@]}"}" "$script") > "$RD_ROOT/logs/.submit_out" 
+  prev="$(cut -d';' -f1 < "$RD_ROOT/logs/.submit_out")"
+  ids+=("$prev")
+  echo "Submitted batch job $prev"
+done
+rm -f "$RD_ROOT/logs/.submit_out"
+(( chain > 1 )) && echo "Chain of $chain: ${ids[*]}"
+exit 0

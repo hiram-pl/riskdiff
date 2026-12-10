@@ -60,3 +60,12 @@ total = days * 86400 + h * 3600 + m * 60 + sec
 print(max(600, total - 900) if total else 0)
 PY
 }
+
+# chain_finish: call when the whole step is complete. In a chained submission (bin/submit
+# --chain), cancels this step's links that are still waiting, so they don't start for nothing.
+chain_finish() {
+  if [[ "${RD_CHAIN:-0}" == 1 ]]; then
+    echo "step complete: cancelling remaining pending links of $SLURM_JOB_NAME"
+    scancel -u "$USER" --state=PENDING --name "$SLURM_JOB_NAME" || true
+  fi
+}

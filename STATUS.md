@@ -90,9 +90,9 @@ Keep at least 25,000 SU in reserve.
 
 - [ ] Submit the full run:
   ```bash
-  bin/submit 05_extract
-  bin/submit 07_teacher
-  bin/submit 06_embed
+  bin/submit 05_extract --chain 4   # 1-3 links of 8 h are likely needed; spare links exit fast
+  bin/submit 07_teacher --chain 3
+  bin/submit 06_embed   --chain 2
   ```
 - [ ] Once a day, run `python -m riskdiff.status`. Resubmit any step that stopped; finished work is skipped.
 
@@ -111,6 +111,7 @@ Keep at least 25,000 SU in reserve.
 - Dec 9: running on a course (`ic_`) account; the user confirmed this use is allowed. Its GPU QoS are
   `a40_gpu3_ica` / `a5k_gpu4_ica` with an **8 h** cap (A5000: max 4 jobs). GPU steps now use
   `--time=08:00:00`, so `05_extract`, `06_embed` and `07_teacher` need several resubmissions.
+  `bin/submit --chain N` (added Dec 9) queues those automatically.
   The SU pool is shared with the class (6,666 jobs so far), so the balance can drop without us.
 
 - Dec 9: Savio maintenance reservations (rolling reboots): savio3 incl. A40 nodes from Dec 10 09:00,

@@ -6,6 +6,7 @@
 source "$SLURM_SUBMIT_DIR/slurm/lib.sh"
 [[ -f "$RD_ROOT/samples/teacher.parquet" ]] || python -m riskdiff.sample --name teacher --n "$RD_TEACHER_N" --exclude pilot
 OUT="llm/$RD_RUN_NAME/teacher_$(model_tag "$RD_TEACHER_MODEL")"
+if [[ -f "$RD_ROOT/$OUT/_DONE" ]]; then echo "teacher labels complete"; chain_finish; exit 0; fi
 start_vllm "$RD_TEACHER_MODEL"
 python -m riskdiff.extract --input "$RD_ROOT/samples/teacher.parquet" --out "$RD_ROOT/$OUT" \
   --model-label "$RD_TEACHER_MODEL" --stop-after "$(budget_seconds)"
