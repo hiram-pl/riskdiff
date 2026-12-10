@@ -31,6 +31,8 @@ The user-facing runbook is `README.md`.
 ```
 config.env              all settings; every script sources it. Defaults use ${VAR:-default}
                         so they can be overridden per call (RD_MODEL=... bin/submit 04_pilot)
+config.local.env        git-ignored personal values (ACCOUNT, SEC_USER_AGENT), loaded first by
+                        config.env. The repo is public: identifying values live only here
 bin/submit              the only way to submit jobs: adds account, partition, GPU flags, logs
 slurm/lib.sh            shared GPU-job helpers: start_vllm, stop_vllm, budget_seconds
 slurm/NN_*.sbatch       one script per step
@@ -165,5 +167,5 @@ otherwise keep the latest.
   scripts: a broken pipe fails the job.
 - Keep `config.env` the single place for settings. New settings use the `${VAR:-default}`
   pattern and get a one-line comment.
-- Prefer small, reviewable changes. Never commit data, logs or `config.env` values that
-  identify the user (account name, email).
+- Prefer small, reviewable changes. Never commit data, logs or values that identify the user
+  (account name, email); those belong in `config.local.env`, which is git-ignored.

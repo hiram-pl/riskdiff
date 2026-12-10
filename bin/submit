@@ -19,7 +19,7 @@ if [[ -z "$step" || ! -f "$script" ]]; then
   echo "usage: bin/submit <step> [sbatch flags]"; echo "steps:"; ls slurm/*.sbatch | xargs -n1 basename | sed 's/.sbatch//'
   exit 1
 fi
-if [[ "$ACCOUNT" == *CHANGEME* ]]; then echo "Edit ACCOUNT in config.env first."; exit 1; fi
+if [[ "$ACCOUNT" == *CHANGEME* ]]; then echo "Set ACCOUNT in config.local.env first (see config.env)."; exit 1; fi
 mkdir -p "$RD_ROOT/logs"
 
 gpu_flags() {

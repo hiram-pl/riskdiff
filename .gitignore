@@ -12,3 +12,4 @@ logs/
 *.tmp
 _DONE
 data/
+config.local.env

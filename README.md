@@ -17,10 +17,9 @@ Every step is **resumable**: rerun the same command and it skips finished work.
 ```bash
 ssh YOU@hpc.brc.berkeley.edu
 git clone https://github.com/hiram-pl/riskdiff.git && cd riskdiff
-git update-index --skip-worktree config.env   # public repo: keep your account/email out of git
 
 sacctmgr -p show associations user=$USER    # find your account (e.g. fc_mylab) and QoS names
-nano config.env                             # set ACCOUNT and SEC_USER_AGENT ("Name email")
+nano config.local.env                       # git-ignored: export ACCOUNT=... and SEC_USER_AGENT="Name email"
 bash setup/setup_env.sh                     # venv on scratch + CPU packages
 ```
 

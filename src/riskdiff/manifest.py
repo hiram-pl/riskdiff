@@ -39,8 +39,8 @@ def fetch_zip(dest: Path) -> Path:
     import requests
 
     ua = os.environ.get("SEC_USER_AGENT", "")
-    if "@" not in ua:
-        sys.exit("Set SEC_USER_AGENT in config.env to 'Your Name you@berkeley.edu' first.")
+    if "@" not in ua or "CHANGEME" in ua or "your_email" in ua:
+        sys.exit("Set SEC_USER_AGENT in config.local.env to 'Your Name you@berkeley.edu' first.")
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(".part")
     print(f"Downloading {SUBMISSIONS_URL} -> {dest}", flush=True)

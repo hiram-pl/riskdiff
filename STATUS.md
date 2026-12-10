@@ -22,18 +22,15 @@ Keep at least 25,000 SU in reserve.
      ```bash
      ssh YOU@hpc.brc.berkeley.edu
      git clone https://github.com/hiram-pl/riskdiff.git && cd riskdiff
-     git update-index --skip-worktree config.env   # your account/email never get committed
      ```
 2. - [x] Find your account name (done Dec 9; account and QoS recorded under Decisions):
      ```bash
      sacctmgr -p show associations user=$USER
      ```
      Check that the QoS in `config.env` (`RD_QOS_A40`, `RD_QOS_A5K`) appear in the output.
-3. - [ ] Edit `config.env` (`nano config.env`):
-     - `ACCOUNT`: the account name from step 2
-     - `SEC_USER_AGENT`: your name and email, e.g. "Jane Doe jdoe@berkeley.edu"
-     - The repo is **public**: never commit or push the real `config.env`. The skip-worktree
-       line in step 1 keeps git from picking it up.
+3. - [ ] Create `config.local.env` (`nano config.local.env`; git-ignored, so it never reaches the public repo):
+     - `export ACCOUNT="..."`: the account name from step 2 (done Dec 9)
+     - `export SEC_USER_AGENT="..."`: your name and email, e.g. "Jane Doe jdoe@berkeley.edu"
 4. - [ ] Set up the environment (~10 min):
      ```bash
      bash setup/setup_env.sh

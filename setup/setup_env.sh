@@ -21,6 +21,6 @@ python -m pip install -q --upgrade pip uv
 uv pip install -r "$REPO/requirements.txt"
 python -c "import pandas, pyarrow, lxml, requests, openai, huggingface_hub; print('CPU environment OK')"
 echo
-echo "Next: edit config.env (ACCOUNT, SEC_USER_AGENT), then:"
+echo "Next: set ACCOUNT and SEC_USER_AGENT in config.local.env (see config.env), then:"
 echo "  bin/submit 00_smoke_cpu"
 echo "  bin/submit 00_smoke_gpu"
