@@ -155,5 +155,6 @@ Keep at least 25,000 SU in reserve.
 | 2026-12-10 | 03_parse | 42848397 | item1a-v2 re-parse done: all 122,116 v1-ok filings (4,450,373 rows) identical; +2,548 recovered (2006 ok 60.0%->68.9%); 78.4% ok overall, ~4.44M risk factors. v1 output in `parsed_item1a-v1/` |
 | 2026-12-10 | 04_pilot | 42853321 | FAILED in 3 min (~2 SU): vLLM 0.35.0 (latest) has no Qwen4; transformers 5.25.1 lacks `qwen4_moe`. 5.27.0 has it: upgrade after the Qwen3.6 pilot, rerun with `--model-impl transformers` |
 | 2026-12-10 | 04_pilot | 42853322 | cancelled after 37 min (~23 SU): vLLM tp=2 hung at NCCL init. Fix: `NCCL_P2P_DISABLE=1`, `NCCL_IB_DISABLE=1` in config.env |
-| 2026-12-10 | 04_pilot | 42859830 | a5000x2, Qwen3.6-35B-A3B-FP8, retry with NCCL fix |
-| 2026-12-10 | 04_pilot | 42859831 | a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
+| 2026-12-10 | 04_pilot | 42859830 | FAILED after 40 min (~25 SU): NCCL fixed, then hung 7 s into vLLM's Qwen GDN Triton warmup. Added node-local Triton cache + py-spy dump on stall |
+| 2026-12-10 | 04_pilot | 42863163 | a5000x2, Qwen3.6-35B-A3B-FP8, retry with local Triton cache |
+| 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); waiting for the user's OK. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
