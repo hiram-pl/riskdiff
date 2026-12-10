@@ -135,7 +135,7 @@ Keep at least 25,000 SU in reserve.
 
 | Item | Asked | Answer |
 | --- | --- | --- |
-| WRDS account | 2026-12-09 | granted 2026-12-10 |
+| WRDS account | 2026-12-09 | granted 2026-12-10; CRSP access confirmed |
 
 ## Job log
 
