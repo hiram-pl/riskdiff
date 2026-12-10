@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=rd_extract
-#SBATCH --time=24:00:00
+#SBATCH --time=08:00:00
 # Array job (bin/submit sets --array). Task k handles shards k, k+TASKS, k+2*TASKS, ...
 # One vLLM start per task, then shard after shard. Resubmit to resume anything unfinished.
 source "$SLURM_SUBMIT_DIR/slurm/lib.sh"

@@ -24,10 +24,10 @@ mkdir -p "$RD_ROOT/logs"
 
 gpu_flags() {
   case "$1" in
-    a40)     echo "--partition=savio3_gpu --gres=gpu:A40:1 --cpus-per-task=8 --qos=a40_gpu3_normal" ;;
-    a40x2)   echo "--partition=savio3_gpu --gres=gpu:A40:2 --cpus-per-task=16 --qos=a40_gpu3_normal" ;;
-    a5000)   echo "--partition=savio4_gpu --gres=gpu:A5000:1 --cpus-per-task=4 --qos=a5k_gpu4_normal" ;;
-    a5000x2) echo "--partition=savio4_gpu --gres=gpu:A5000:2 --cpus-per-task=8 --qos=a5k_gpu4_normal" ;;
+    a40)     echo "--partition=savio3_gpu --gres=gpu:A40:1 --cpus-per-task=8 --qos=$RD_QOS_A40" ;;
+    a40x2)   echo "--partition=savio3_gpu --gres=gpu:A40:2 --cpus-per-task=16 --qos=$RD_QOS_A40" ;;
+    a5000)   echo "--partition=savio4_gpu --gres=gpu:A5000:1 --cpus-per-task=4 --qos=$RD_QOS_A5K" ;;
+    a5000x2) echo "--partition=savio4_gpu --gres=gpu:A5000:2 --cpus-per-task=8 --qos=$RD_QOS_A5K" ;;
     *) echo "unknown RD_GPU_PROFILE=$1" >&2; exit 1 ;;
   esac
 }

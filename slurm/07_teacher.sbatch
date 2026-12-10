@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=rd_teacher
-#SBATCH --time=24:00:00
+#SBATCH --time=08:00:00
 # A larger model labels a stratified sample (default 50,000). Uses: (1) agreement check on the
 # main labels, (2) training data if you later distill a small classifier for the daily pipeline.
 source "$SLURM_SUBMIT_DIR/slurm/lib.sh"

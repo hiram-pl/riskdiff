@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=rd_embed
-#SBATCH --time=12:00:00
+#SBATCH --time=08:00:00
 # Array of 8 tasks on A5000s (bin/submit sets flags). Task k embeds shards k, k+8, ...
 # Cost: ~18.68 SU per GPU-hour; expect ~20-60 GPU-hours total (~400-1,100 SU).
 source "$SLURM_SUBMIT_DIR/slurm/lib.sh"

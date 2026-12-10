@@ -24,8 +24,10 @@ nano config.env                             # set ACCOUNT and SEC_USER_AGENT ("N
 bash setup/setup_env.sh                     # venv on scratch + CPU packages
 ```
 
-Check that the QoS names in `bin/submit` (`a40_gpu3_normal`, `a5k_gpu4_normal`) appear in the
-`sacctmgr` output for your account. If they differ, edit `gpu_flags()` in `bin/submit`.
+Check that the GPU QoS names in `config.env` (`RD_QOS_A40`, `RD_QOS_A5K`; default `a40_gpu3_ica`,
+`a5k_gpu4_ica`) appear in the `sacctmgr` output for your account. Faculty (`fc_`) accounts use
+`a40_gpu3_normal` / `a5k_gpu4_normal` instead. The `_ica` QoS caps GPU jobs at 8 h, so GPU steps
+are set to `--time=08:00:00` and simply get resubmitted until done.
 
 ## 1. Smoke tests (≈1 h wall, ≈35 SU)
 

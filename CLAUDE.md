@@ -118,7 +118,9 @@ On Savio, from the repo root, run `bin/submit <step>`. For progress, run
   - Tar `raw/` once parsing is frozen.
 - **Login nodes are not for long or heavy work.** Anything that runs longer than a few minutes
   goes through `bin/submit`.
-- **Wall-clock limit is 72 h.** GPU scripts pass `--stop-after "$(budget_seconds)"` so Python
+- **Wall-clock limit is 72 h for CPU jobs, 8 h for GPU jobs** (the account's `_ica` GPU QoS;
+  A5000 also allows at most 4 jobs per user). Long GPU steps finish over several resubmissions.
+  GPU scripts pass `--stop-after "$(budget_seconds)"` so Python
   flushes before Slurm kills the job.
 - **The array cap (`RD_MAX_PARALLEL`, default 6 GPUs) is deliberate.** Don't raise it without
   asking.

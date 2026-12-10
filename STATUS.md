@@ -18,17 +18,17 @@ Keep at least 25,000 SU in reserve.
 
 ## Next: tonight (Wed Dec 9, ~45 min)
 
-1. - [ ] Clone the code on Savio:
+1. - [x] Clone the code on Savio (done Dec 9, `~/riskdiff`):
      ```bash
      ssh YOU@hpc.brc.berkeley.edu
      git clone https://github.com/hiram-pl/riskdiff.git && cd riskdiff
      git update-index --skip-worktree config.env   # your account/email never get committed
      ```
-2. - [ ] Find your account name:
+2. - [x] Find your account name (done Dec 9; account and QoS recorded under Decisions):
      ```bash
      sacctmgr -p show associations user=$USER
      ```
-     Check that `a40_gpu3_normal` and `a5k_gpu4_normal` appear in the output.
+     Check that the QoS in `config.env` (`RD_QOS_A40`, `RD_QOS_A5K`) appear in the output.
 3. - [ ] Edit `config.env` (`nano config.env`):
      - `ACCOUNT`: the account name from step 2
      - `SEC_USER_AGENT`: your name and email, e.g. "Jane Doe jdoe@berkeley.edu"
@@ -108,6 +108,13 @@ Keep at least 25,000 SU in reserve.
 - [ ] Tar `raw/` on scratch to stay under the 1-million-file quota.
 - [ ] Start the work phase, week 1: load the data into DuckDB, hand-label 600 risk factors,
   and evaluate the labels.
+
+## Decisions
+
+- Dec 9: running on a course (`ic_`) account; the user confirmed this use is allowed. Its GPU QoS are
+  `a40_gpu3_ica` / `a5k_gpu4_ica` with an **8 h** cap (A5000: max 4 jobs). GPU steps now use
+  `--time=08:00:00`, so `05_extract`, `06_embed` and `07_teacher` need several resubmissions.
+  The SU pool is shared with the class (6,666 jobs so far), so the balance can drop without us.
 
 ## Waiting on
 
