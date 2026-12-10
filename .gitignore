@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+venv/
+logs/
+*.log
+*.out
+*.err
+*.parquet
+*.gz
+*.tmp
+_DONE
+data/

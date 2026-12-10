@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Submit a pipeline step with the right account, partition, GPU flags and log path.
+#
+#   bin/submit <step> [extra sbatch flags]
+#
+# Steps (see README):  00_smoke_cpu  00_smoke_gpu  01_manifest  01b_models  02_download
+#                      03_parse  04_pilot  05_extract  06_embed  07_teacher
+# Override settings per call, e.g.:
+#   RD_GPU_PROFILE=a5000 RD_MODEL=Qwen/Qwen3.6-35B-A3B-FP8 bin/submit 04_pilot
+set -euo pipefail
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck disable=SC1091
+source "$REPO/config.env"
+cd "$REPO"
+
+step="${1:-}"; shift || true
+script="slurm/${step}.sbatch"
+if [[ -z "$step" || ! -f "$script" ]]; then
+  echo "usage: bin/submit <step> [sbatch flags]"; echo "steps:"; ls slurm/*.sbatch | xargs -n1 basename | sed 's/.sbatch//'
+  exit 1
+fi
+if [[ "$ACCOUNT" == *CHANGEME* ]]; then echo "Edit ACCOUNT in config.env first."; exit 1; fi
+mkdir -p "$RD_ROOT/logs"
+
+gpu_flags() {
+  case "$1" in
+    a40)     echo "--partition=savio3_gpu --gres=gpu:A40:1 --cpus-per-task=8 --qos=a40_gpu3_normal" ;;
+    a40x2)   echo "--partition=savio3_gpu --gres=gpu:A40:2 --cpus-per-task=16 --qos=a40_gpu3_normal" ;;
+    a5000)   echo "--partition=savio4_gpu --gres=gpu:A5000:1 --cpus-per-task=4 --qos=a5k_gpu4_normal" ;;
+    a5000x2) echo "--partition=savio4_gpu --gres=gpu:A5000:2 --cpus-per-task=8 --qos=a5k_gpu4_normal" ;;
+    *) echo "unknown RD_GPU_PROFILE=$1" >&2; exit 1 ;;
+  esac
+}
+
+extra=()
+case "$step" in
+  00_smoke_gpu|04_pilot|07_teacher) read -r -a extra <<< "$(gpu_flags "$RD_GPU_PROFILE")" ;;
+  05_extract) read -r -a extra <<< "$(gpu_flags "$RD_GPU_PROFILE")"
+              extra+=("--array=0-$((RD_EXTRACT_TASKS-1))%${RD_MAX_PARALLEL}") ;;
+  06_embed)   read -r -a extra <<< "$(gpu_flags a5000)"
+              extra+=("--array=0-7%4") ;;
+esac
+
+set -x
+sbatch --account="$ACCOUNT" --output="$RD_ROOT/logs/%x_%A_%a.out" --export=ALL "${extra[@]}" "$@" "$script"

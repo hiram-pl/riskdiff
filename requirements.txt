@@ -1,0 +1,8 @@
+pandas>=2.2
+pyarrow>=16
+lxml>=5
+requests>=2.31
+openai>=1.40
+huggingface_hub>=0.24
+numpy>=1.26
+aiohttp>=3.9

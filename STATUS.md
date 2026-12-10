@@ -1,0 +1,128 @@
+# RiskDiff status
+
+Last updated: 2026-12-09
+Budget: ~56,540 SU left (143,458 of 200,000 used). Core run is estimated at 3,400–9,800 SU.
+Keep at least 25,000 SU in reserve.
+
+## Done
+
+- [x] Ranked the project ideas and picked RiskDiff (SEC 10-K risk factors, labeled by an LLM)
+- [x] Wrote the project plan doc (ranking, design, budget, schedule, work phase, risks)
+- [x] Wrote the compute-phase code (`riskdiff-savio`) and tested it locally:
+  - the parser on 7 synthetic 10-K layouts;
+  - the full pipeline end to end against a mock LLM server
+- [x] Added `CLAUDE.md`
+- [ ] Nothing has run on Savio or on real EDGAR filings yet
+
+## Next: tonight (Wed Dec 9, ~1 hour)
+
+1. Send two emails. Both take days to come back.
+   - [ ] **PI:** OK to spend ~10,000–18,000 SU from the group allowance? (Account name is in step 3.)
+   - [ ] **WRDS:** request an account with your berkeley.edu email at
+     wrds-www.wharton.upenn.edu/register (gives CRSP stock returns).
+2. - [ ] Copy the code to Savio. From your laptop:
+     ```bash
+     scp riskdiff-savio.zip CLAUDE.md STATUS.md YOU@dtn.brc.berkeley.edu:~
+     ssh YOU@hpc.brc.berkeley.edu
+     unzip riskdiff-savio.zip && mv CLAUDE.md STATUS.md riskdiff-savio/ && cd riskdiff-savio
+     ```
+3. - [ ] Find your account name:
+     ```bash
+     sacctmgr -p show associations user=$USER
+     ```
+     Check that `a40_gpu3_normal` and `a5k_gpu4_normal` appear in the output.
+4. - [ ] Edit `config.env` (`nano config.env`):
+     - `ACCOUNT`: the account name from step 3
+     - `SEC_USER_AGENT`: your name and email, e.g. "Jane Doe jdoe@berkeley.edu"
+5. - [ ] Set up the environment (~10 min):
+     ```bash
+     bash setup/setup_env.sh
+     ```
+6. - [ ] Submit everything. This chains manifest -> download -> parse:
+     ```bash
+     bin/submit 00_smoke_cpu
+     bin/submit 00_smoke_gpu
+     bin/submit 01b_models
+     M=$(bin/submit 01_manifest | awk '/Submitted/{print $4}')
+     D=$(bin/submit 02_download --dependency=afterok:$M | awk '/Submitted/{print $4}')
+     bin/submit 03_parse --dependency=afterok:$D
+     squeue -u $USER
+     ```
+     Write the job IDs in the table at the bottom.
+
+## Next: tomorrow morning (Thu Dec 10, 5 min)
+
+- [ ] Check the two smoke-test logs:
+  ```bash
+  source config.env
+  cat $RD_ROOT/logs/rd_smoke_cpu_*.out
+  tail -20 $RD_ROOT/logs/rd_smoke_gpu_*.out
+  ```
+- [ ] **CPU test:** the SEC line should start with `200`. If it doesn't, compute nodes have no
+  internet. Run `scancel -u $USER` and follow "No internet on compute nodes" in README.md.
+- [ ] **GPU test:** the log should end with `GPU smoke test passed`. If it doesn't, downloads keep
+  running regardless. Fix it before Sunday (paste the last 30 log lines to Claude).
+
+## Next: Saturday Dec 12 (~20 min)
+
+- [ ] Confirm the download and parse finished: `python -m riskdiff.status`
+- [ ] Read `$RD_ROOT/reports/parse_report.md`. Check two things:
+  - most filings are `ok`;
+  - the paragraph-fallback share is under ~15% in most years.
+- [ ] Spot-check 10 random filings. Run
+  `python -m riskdiff.parse_item1a --file <path>` and compare the headings with the 10-K on EDGAR.
+- [ ] Freeze the parser. After this, a parser change means relabeling the affected filings.
+
+## Next: Sunday Dec 13 (~45 min)
+
+- [ ] Run the pilots:
+  ```bash
+  bin/submit 04_pilot
+  RD_GPU_PROFILE=a5000x2 bin/submit 04_pilot
+  RD_MODEL=Qwen/Qwen3.6-35B-A3B-FP8 bin/submit 04_pilot
+  ```
+- [ ] Compare the reports in `$RD_ROOT/reports/`:
+  - SU per 1,000 rows, and projected total SU;
+  - valid-JSON rate of 99% or more;
+  - fewer than ~120 output tokens per item;
+  - the 40 examples look right.
+- [ ] Set the winning `RD_MODEL` and `RD_GPU_PROFILE` in `config.env`.
+- [ ] If the projected main run is over ~12,000 SU, pick a cheaper option first.
+
+## Next: finals week (Dec 14–18, 5 min a day)
+
+- [ ] Submit the full run:
+  ```bash
+  bin/submit 05_extract
+  bin/submit 07_teacher
+  bin/submit 06_embed
+  ```
+- [ ] Once a day, run `python -m riskdiff.status`. Resubmit any step that stopped; finished work is skipped.
+
+## Next: after finals (Dec 19+)
+
+- [ ] Copy results to your laptop (~15–20 GB):
+  ```bash
+  rsync -av --exclude raw YOU@dtn.brc.berkeley.edu:/global/scratch/users/YOU/riskdiff/ ./riskdiff-data/
+  ```
+- [ ] Tar `raw/` on scratch to stay under the 1-million-file quota.
+- [ ] Start the work phase, week 1: load the data into DuckDB, hand-label 600 risk factors,
+  and evaluate the labels.
+
+## Waiting on
+
+| Item | Asked | Answer |
+| --- | --- | --- |
+| PI OK on SU spend | | |
+| WRDS account | | |
+
+## Job log
+
+| Date | Step | Job ID | Result / notes |
+| --- | --- | --- | --- |
+| | 00_smoke_cpu | | |
+| | 00_smoke_gpu | | |
+| | 01b_models | | |
+| | 01_manifest | | |
+| | 02_download | | |
+| | 03_parse | | |

@@ -1,0 +1,62 @@
+# Shared helpers for the GPU steps. Sourced by the .sbatch files.
+# shellcheck shell=bash
+set -euo pipefail
+REPO="${SLURM_SUBMIT_DIR:?run through bin/submit from the repo root}"
+# shellcheck disable=SC1091
+source "$REPO/config.env"
+# shellcheck disable=SC1091
+source "$RD_VENV/bin/activate"
+mkdir -p "$RD_ROOT/logs" "$HF_HOME" "$VLLM_CACHE_ROOT"
+echo "job=$SLURM_JOB_ID node=$(hostname) start=$(date -Is) profile=${RD_GPU_PROFILE:-} model=${RD_MODEL:-}"
+command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader || true
+
+model_tag() { echo "$1" | awk -F/ '{print tolower($NF)}'; }
+
+n_gpus() { echo "${CUDA_VISIBLE_DEVICES:-0}" | tr ',' '\n' | wc -l; }
+
+# start_vllm <model>  -> sets RD_BASE_URL, VLLM_PID; logs to $RD_ROOT/logs/vllm_<job>_<task>.log
+start_vllm() {
+  local model="$1"
+  local tp; tp="$(n_gpus)"
+  local port=$(( 20000 + (${SLURM_JOB_ID:-0} + ${SLURM_ARRAY_TASK_ID:-0}) % 20000 ))
+  export RD_BASE_URL="http://127.0.0.1:${port}/v1"
+  VLLM_LOG="$RD_ROOT/logs/vllm_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}.log"
+  echo "starting vLLM: $model tp=$tp port=$port log=$VLLM_LOG"
+  # Only long-stable flags here; version-specific ones go in RD_VLLM_EXTRA_ARGS.
+  # shellcheck disable=SC2086
+  vllm serve "$model" --served-model-name riskdiff --host 127.0.0.1 --port "$port" \
+    --tensor-parallel-size "$tp" --max-model-len "$RD_MAX_MODEL_LEN" \
+    --gpu-memory-utilization 0.90 --max-num-seqs 256 $RD_VLLM_EXTRA_ARGS > "$VLLM_LOG" 2>&1 &
+  VLLM_PID=$!
+  trap 'stop_vllm' EXIT
+  for _ in $(seq 1 240); do   # up to 40 min: first load reads ~35 GB from scratch
+    if curl -sf "http://127.0.0.1:${port}/health" >/dev/null; then echo "vLLM ready $(date -Is)"; return 0; fi
+    if ! kill -0 "$VLLM_PID" 2>/dev/null; then echo "vLLM died during startup:"; tail -60 "$VLLM_LOG"; return 1; fi
+    sleep 10
+  done
+  echo "vLLM did not become ready in time"; tail -60 "$VLLM_LOG"; return 1
+}
+
+stop_vllm() {
+  if [[ -n "${VLLM_PID:-}" ]] && kill -0 "$VLLM_PID" 2>/dev/null; then
+    kill "$VLLM_PID"; sleep 5; kill -9 "$VLLM_PID" 2>/dev/null || true
+  fi
+}
+
+# Seconds left in this job minus a safety margin, for --stop-after.
+budget_seconds() {
+  local left; left="$(squeue -h -j "$SLURM_JOB_ID" -o %L 2>/dev/null || echo "")"
+  python3 - "$left" <<'PY'
+import sys
+s = sys.argv[1].strip()
+days = 0
+if "-" in s:
+    d, s = s.split("-", 1); days = int(d)
+parts = [int(x) for x in s.split(":")] if s else []
+while len(parts) < 3:
+    parts.insert(0, 0)
+h, m, sec = parts[-3:]
+total = days * 86400 + h * 3600 + m * 60 + sec
+print(max(600, total - 900) if total else 0)
+PY
+}
