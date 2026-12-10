@@ -122,6 +122,15 @@ Keep at least 25,000 SU in reserve.
 - Dec 10: parse moved to savio3_htc (`bin/submit 03_parse --partition=savio3_htc --cpus-per-task=32`)
   because savio3 is reserved for maintenance with no end time; costs ~2.5x more but keeps the schedule.
 
+- Dec 10: parser review done early (delegated to Claude). v1 report passed both checks, but a sample
+  showed real misses: Item 1A headings buried mid-block (mostly 2006-2010 `<pre>` filings) and
+  table-of-contents-only "Item 1A" with a bare "RISK FACTORS" section; 83% of `short` were ABS trusts
+  saying "Omitted.". Fixed in **item1a-v2** with fallbacks that run only when the strict pass fails:
+  on 300-filing samples, v1-ok filings were 300/300 identical, 22% of not_found recovered
+  (median ~30 risk factors each), ABS "Omitted." now `omitted_src`. 10-filing spot-check against
+  the downloaded EDGAR documents: headings and boundaries correct. **Parser freezes at item1a-v2**
+  once the full re-parse confirms every v1-ok filing is unchanged.
+
 ## Waiting on
 
 | Item | Asked | Answer |
@@ -140,4 +149,5 @@ Keep at least 25,000 SU in reserve.
 | 2026-12-09 | 03_parse | 42814099 | cancelled Dec 10: stuck behind savio3 maintenance |
 | 2026-12-10 | 00_smoke_gpu | 42842575 | **passed** on A5000: vLLM 0.35.0, torch 2.14 cu132, valid structured JSON |
 | 2026-12-10 | 02_download | 42842576 | retry recovered 32; 186 still fail (0.12%), likely missing on EDGAR |
-| 2026-12-10 | 03_parse | 42842577 | running on savio3_htc, ~33 s/shard (~35 min, ~50 SU). Early shards: ~76% ok, ~7% not_found, ~7% short, ~9% omitted_src |
+| 2026-12-10 | 03_parse | 42842577 | done (item1a-v1) in ~35 min on savio3_htc: 76.8% ok, 8.9% omitted_src, 7.3% short, 6.8% not_found; fallback <15% every year |
+| 2026-12-10 | 03_parse | 42848397 | re-parse with item1a-v2 (`RD_PARSE_ARGS=--force`); v1 output kept in `parsed_item1a-v1/` |
