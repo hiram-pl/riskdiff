@@ -28,14 +28,14 @@ Keep at least 25,000 SU in reserve.
      sacctmgr -p show associations user=$USER
      ```
      Check that the QoS in `config.env` (`RD_QOS_A40`, `RD_QOS_A5K`) appear in the output.
-3. - [ ] Create `config.local.env` (`nano config.local.env`; git-ignored, so it never reaches the public repo):
+3. - [x] Create `config.local.env` (`nano config.local.env`; git-ignored, so it never reaches the public repo):
      - `export ACCOUNT="..."`: the account name from step 2 (done Dec 9)
      - `export SEC_USER_AGENT="..."`: your name and email, e.g. "Jane Doe jdoe@berkeley.edu"
 4. - [x] Set up the environment (done Dec 9; CPU environment OK):
      ```bash
      bash setup/setup_env.sh
      ```
-5. - [ ] Submit everything. This chains manifest -> download -> parse:
+5. - [x] Submit everything (done Dec 9). This chains manifest -> download -> parse:
      ```bash
      bin/submit 00_smoke_cpu
      bin/submit 00_smoke_gpu
@@ -113,6 +113,9 @@ Keep at least 25,000 SU in reserve.
   `--time=08:00:00`, so `05_extract`, `06_embed` and `07_teacher` need several resubmissions.
   The SU pool is shared with the class (6,666 jobs so far), so the balance can drop without us.
 
+- Dec 9: Savio maintenance reservations (rolling reboots): savio3 incl. A40 nodes from Dec 10 09:00,
+  savio2 and savio4 (A5000) from Dec 15/17. Expect longer queue waits; jobs resume where they stopped.
+
 ## Waiting on
 
 | Item | Asked | Answer |
@@ -123,9 +126,9 @@ Keep at least 25,000 SU in reserve.
 
 | Date | Step | Job ID | Result / notes |
 | --- | --- | --- | --- |
-| | 00_smoke_cpu | | |
-| | 00_smoke_gpu | | |
-| | 01b_models | | |
-| | 01_manifest | | |
-| | 02_download | | |
-| | 03_parse | | |
+| 2026-12-09 | 00_smoke_cpu | 42814094 | running |
+| 2026-12-09 | 00_smoke_gpu | 42814095 | running |
+| 2026-12-09 | 01b_models | 42814096 | running |
+| 2026-12-09 | 01_manifest | 42814097 | running |
+| 2026-12-09 | 02_download | 42814098 | pending (after manifest) |
+| 2026-12-09 | 03_parse | 42814099 | pending (after download) |
