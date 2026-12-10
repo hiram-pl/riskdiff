@@ -153,5 +153,5 @@ Keep at least 25,000 SU in reserve.
 | 2026-12-10 | 02_download | 42842576 | retry recovered 32; 186 still fail (0.12%), likely missing on EDGAR |
 | 2026-12-10 | 03_parse | 42842577 | done (item1a-v1) in ~35 min on savio3_htc: 76.8% ok, 8.9% omitted_src, 7.3% short, 6.8% not_found; fallback <15% every year |
 | 2026-12-10 | 03_parse | 42848397 | item1a-v2 re-parse done: all 122,116 v1-ok filings (4,450,373 rows) identical; +2,548 recovered (2006 ok 60.0%->68.9%); 78.4% ok overall, ~4.44M risk factors. v1 output in `parsed_item1a-v1/` |
-| 2026-12-10 | 04_pilot | 42853321 | a5000x2, Qwen4-35B-A3B-FP8 (A40 nodes all in maintenance) |
-| 2026-12-10 | 04_pilot | 42853322 | a5000x2, Qwen3.6-35B-A3B-FP8 |
+| 2026-12-10 | 04_pilot | 42853321 | FAILED in 3 min (~2 SU): vLLM 0.35.0 (latest) has no Qwen4; transformers 5.25.1 lacks `qwen4_moe`. 5.27.0 has it: upgrade after the Qwen3.6 pilot, rerun with `--model-impl transformers` |
+| 2026-12-10 | 04_pilot | 42853322 | a5000x2, Qwen3.6-35B-A3B-FP8: running |
