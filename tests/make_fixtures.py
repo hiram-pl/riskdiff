@@ -93,6 +93,46 @@ BULLET_TABLE = f"""<html><body>
 <p><b>Item 1B. Unresolved Staff Comments</b></p>
 </body></html>"""
 
+# v2 fallbacks ---------------------------------------------------------------------------
+# Heading buried mid-block, as in older filings ("...personnel. 11 ITEM 1A. RISK FACTORS SOME...").
+# The cross-reference in Item 1 must not be taken as the section start.
+INLINE_ITEM_MIDBLOCK = f"""<html><body>
+<p>TABLE OF CONTENTS Item 1. Business 1 Item 1A. Risk Factors 9 Item 1B. Unresolved Staff Comments 15 Item 2. Properties 15</p>
+<p>ITEM 1. BUSINESS We make widgets. For more, see Part I, Item 1A, "Risk Factors". {BODY}</p>
+<p>{BODY} 11 ITEM 1A. RISK FACTORS Some of the information in this report contains forward-looking statements. {BODY}</p>
+<p>{BODY}</p>
+<p>{BODY}</p>
+<p>{BODY} ITEM 1B. UNRESOLVED STAFF COMMENTS None.</p>
+<p>ITEM 2. PROPERTIES We lease an office.</p>
+</body></html>"""
+
+# "Item 1A" appears only in the table of contents; the section itself is headed "RISK FACTORS".
+TOC_ITEM_BARE_HEADING = f"""<html><body>
+<table><tr><td>Item 1.</td><td>Business</td><td>1</td></tr>
+<tr><td>Item 1A. Risk Factors</td><td>9</td></tr>
+<tr><td>Item 2.</td><td>Properties</td><td>16</td></tr></table>
+<p><b>ITEM 1. BUSINESS</b></p>
+<p>{BODY}</p>
+<p><b>RISK FACTORS</b></p>
+<p><b>Our customers are concentrated in one region.</b></p>
+<p>{BODY}</p>
+<p><b>We may need additional financing that may not be available.</b></p>
+<p>{BODY}</p>
+<p><b>Our officers control a majority of our stock.</b></p>
+<p>{BODY}</p>
+<p><b>ITEM 2. PROPERTIES</b></p>
+<p>We lease an office.</p>
+</body></html>"""
+
+# Asset-backed securities trust: the whole item is one line.
+ABS_OMITTED = """<html><body>
+<p>PART I</p>
+<p>Item 1. Business. Omitted.</p>
+<p>Item 1A. Risk Factors. Omitted.</p>
+<p>Item 1B. Unresolved Staff Comments. None.</p>
+<p>Item 2. Properties. Omitted.</p>
+</body></html>"""
+
 CASES = {
     "modern_ixbrl": (MODERN_IXBRL, "ok", 3),
     "old_bold_italic_toc_paragraph": (OLD_BOLD_ITALIC_TOC_PARAGRAPH, "ok", 3),
@@ -101,4 +141,7 @@ CASES = {
     "plain_text": (PLAIN_TEXT, "ok", None),
     "italic_only": (ITALIC_ONLY, "ok", 3),
     "bullet_table": (BULLET_TABLE, "ok", 3),
+    "inline_item_midblock": (INLINE_ITEM_MIDBLOCK, "ok", None),
+    "toc_item_bare_heading": (TOC_ITEM_BARE_HEADING, "ok", 3),
+    "abs_omitted": (ABS_OMITTED, "omitted_src", 0),
 }

@@ -47,6 +47,19 @@ def test_inline_split():
     assert rfs[0]["body"].startswith("Our business could be harmed")
 
 
+def test_v2_fallbacks():
+    out = parse_document(CASES["inline_item_midblock"][0].encode())
+    assert out.get("fallback", "").startswith("inline"), out.get("fallback")
+    assert out["item1a_text"].startswith("Some of the information"), out["item1a_text"][:80]
+    assert "UNRESOLVED" not in out["item1a_text"] and "We make widgets" not in out["item1a_text"]
+    out = parse_document(CASES["toc_item_bare_heading"][0].encode())
+    assert out.get("fallback") == "relaxed", out.get("fallback")
+    assert rf_units(out)[0]["heading"].startswith("Our customers are concentrated")
+    # strict-pass layouts must not touch the fallbacks (keeps v1 rf_ids stable)
+    for name in ("modern_ixbrl", "old_bold_italic_toc_paragraph", "inline_headings", "italic_only", "bullet_table"):
+        assert "fallback" not in parse_document(CASES[name][0].encode()), name
+
+
 if __name__ == "__main__":
     for name, (doc, _, _) in CASES.items():
         out = parse_document(doc.encode())
@@ -58,4 +71,5 @@ if __name__ == "__main__":
     test_modern_details()
     test_toc_paragraph_not_chosen()
     test_inline_split()
+    test_v2_fallbacks()
     print("all parse tests passed")
