@@ -9,5 +9,5 @@
 set -euo pipefail
 source "$SLURM_SUBMIT_DIR/config.env"
 source "$RD_VENV/bin/activate"
-python -m riskdiff.parse_item1a --workers "${SLURM_CPUS_ON_NODE:-32}"
+python -m riskdiff.parse_item1a --workers "${SLURM_CPUS_ON_NODE:-32}" ${RD_PARSE_ARGS:-}  # e.g. RD_PARSE_ARGS=--force
 python -m riskdiff.report --parse-only --out "$RD_ROOT/reports/parse_report.md"
