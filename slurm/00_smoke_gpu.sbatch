@@ -10,7 +10,7 @@ source "$RD_VENV/bin/activate"
 nvidia-smi
 if ! python -c "import vllm" 2>/dev/null; then
   echo "Installing vLLM + sentence-transformers (torch build chosen for this node's driver)..."
-  uv pip install "vllm" "sentence-transformers" --torch-backend=auto
+  uv pip install "vllm" "sentence-transformers" "transformers>=5.27" --torch-backend=auto  # 5.27 adds qwen4_moe
 fi
 python - <<'PY'
 import torch, vllm
