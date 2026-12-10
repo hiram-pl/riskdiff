@@ -112,6 +112,8 @@ Keep at least 25,000 SU in reserve.
   `a40_gpu3_ica` / `a5k_gpu4_ica` with an **8 h** cap (A5000: max 4 jobs). GPU steps now use
   `--time=08:00:00`, so `05_extract`, `06_embed` and `07_teacher` need several resubmissions.
   `bin/submit --chain N` (added Dec 9) queues those automatically.
+- Dec 9: the user delegated to Claude: SU spending without a per-job cap (25,000 SU reserve still
+  holds), the parser freeze (Sat) and the pilot winner (Sun). Claude records its reasoning here.
   The SU pool is shared with the class (6,666 jobs so far), so the balance can drop without us.
 
 - Dec 9: Savio maintenance reservations (rolling reboots): savio3 incl. A40 nodes from Dec 10 09:00,
