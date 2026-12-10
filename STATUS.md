@@ -31,7 +31,7 @@ Keep at least 25,000 SU in reserve.
 3. - [ ] Create `config.local.env` (`nano config.local.env`; git-ignored, so it never reaches the public repo):
      - `export ACCOUNT="..."`: the account name from step 2 (done Dec 9)
      - `export SEC_USER_AGENT="..."`: your name and email, e.g. "Jane Doe jdoe@berkeley.edu"
-4. - [ ] Set up the environment (~10 min):
+4. - [x] Set up the environment (done Dec 9; CPU environment OK):
      ```bash
      bash setup/setup_env.sh
      ```
