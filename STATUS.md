@@ -161,6 +161,6 @@ Keep at least 25,000 SU in reserve.
 | 2026-12-10 | 04_pilot | 42853322 | cancelled after 37 min (~23 SU): vLLM tp=2 hung at NCCL init. Fix: `NCCL_P2P_DISABLE=1`, `NCCL_IB_DISABLE=1` in config.env |
 | 2026-12-10 | 04_pilot | 42859830 | FAILED after 40 min (~25 SU): NCCL fixed, then hung 7 s into vLLM's Qwen GDN Triton warmup. Added node-local Triton cache + py-spy dump on stall |
 | 2026-12-10 | 04_pilot | 42863163 | COMPLETED in 22 min (~14 SU): a5000x2, Qwen3.6-35B-A3B-FP8. vLLM ready in 15 min (hang fixed). 100% valid JSON, 77 out tokens, 2.63 SU/1k rows, projected 11,690 SU. **Winner** |
-| 2026-12-10 | 05_extract | 42864794-97 | full run, chain of 4 arrays (16 tasks, 3 at a time on a5000x2); ~12,100 SU, ~4.5 days |
+| 2026-12-10 | 05_extract | 42864794-97 | full run, chain of 4 arrays (16 tasks, 3 at a time on a5000x2). First task: 18,000 items/h (+27% vs pilot with 0.95 memory share), 100% valid, so ~2.1 SU per 1k rows: **~9,500 SU, ~3.5 days** |
 | 2026-12-10 | 04_pilot | 42863221 | FAILED in 4 min (~2 SU): CUDA OOM. Under the Transformers backend Qwen4's per-layer n-gram embedding is a single unsharded 38 GiB tensor, more than any Savio GPU (A40 48 GB can't hold it plus the model). **Qwen4 dropped until vLLM supports it natively** |
 | 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); user approved Dec 10. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
