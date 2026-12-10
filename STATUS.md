@@ -129,9 +129,9 @@ Keep at least 25,000 SU in reserve.
 
 | Date | Step | Job ID | Result / notes |
 | --- | --- | --- | --- |
-| 2026-12-09 | 00_smoke_cpu | 42814094 | running |
-| 2026-12-09 | 00_smoke_gpu | 42814095 | running |
-| 2026-12-09 | 01b_models | 42814096 | running |
-| 2026-12-09 | 01_manifest | 42814097 | running |
-| 2026-12-09 | 02_download | 42814098 | pending (after manifest) |
+| 2026-12-09 | 00_smoke_cpu | 42814094 | passed: SEC, Hugging Face, PyPI all 200 from compute nodes |
+| 2026-12-09 | 00_smoke_gpu | 42814095 | running (installing vLLM) |
+| 2026-12-09 | 01b_models | 42814096 | running: main model downloaded, others in progress |
+| 2026-12-09 | 01_manifest | 42814097 | done in 85 s: 159,237 10-Ks, 2,215,761 8-Ks, 47,835 companies |
+| 2026-12-09 | 02_download | 42814098 | running at 5 req/s, ~8 min per shard (~9 h total); shard 000: 2,512/2,514 ok, 5.2 GB |
 | 2026-12-09 | 03_parse | 42814099 | pending (after download) |
