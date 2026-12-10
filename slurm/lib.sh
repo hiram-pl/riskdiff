@@ -22,19 +22,36 @@ start_vllm() {
   export RD_BASE_URL="http://127.0.0.1:${port}/v1"
   VLLM_LOG="$RD_ROOT/logs/vllm_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}.log"
   echo "starting vLLM: $model tp=$tp port=$port log=$VLLM_LOG"
+  # Triton JIT cache on node-local disk: the default (~/.triton, NFS home) is shared by
+  # concurrent workers and jobs.
+  export TRITON_CACHE_DIR="${TRITON_CACHE_DIR:-${TMPDIR:-/tmp}/triton-${USER}-${SLURM_JOB_ID:-0}}"
+  mkdir -p "$TRITON_CACHE_DIR"
   # Only long-stable flags here; version-specific ones go in RD_VLLM_EXTRA_ARGS.
   # shellcheck disable=SC2086
-  vllm serve "$model" --served-model-name riskdiff --host 127.0.0.1 --port "$port" \
+  PYTHONFAULTHANDLER=1 vllm serve "$model" --served-model-name riskdiff --host 127.0.0.1 --port "$port" \
     --tensor-parallel-size "$tp" --max-model-len "$RD_MAX_MODEL_LEN" \
     --gpu-memory-utilization 0.90 --max-num-seqs 256 $RD_VLLM_EXTRA_ARGS > "$VLLM_LOG" 2>&1 &
   VLLM_PID=$!
   trap 'stop_vllm' EXIT
-  for _ in $(seq 1 240); do   # up to 40 min: first load reads ~35 GB from scratch
+  local i
+  for i in $(seq 1 240); do   # up to 40 min: first load reads ~35 GB from scratch
     if curl -sf "http://127.0.0.1:${port}/health" >/dev/null; then echo "vLLM ready $(date -Is)"; return 0; fi
     if ! kill -0 "$VLLM_PID" 2>/dev/null; then echo "vLLM died during startup:"; tail -60 "$VLLM_LOG"; return 1; fi
+    if (( i == 150 )); then dump_vllm_stacks; fi   # 25 min: record where startup is stuck
     sleep 10
   done
-  echo "vLLM did not become ready in time"; tail -60 "$VLLM_LOG"; return 1
+  echo "vLLM did not become ready in time"; dump_vllm_stacks; tail -60 "$VLLM_LOG"; return 1
+}
+
+# Python stacks of every vLLM process (py-spy), to diagnose startup hangs.
+dump_vllm_stacks() {
+  command -v py-spy >/dev/null || { echo "py-spy not installed; no stack dump"; return 0; }
+  local p
+  for p in $(pgrep -u "$USER" -f "vllm|VLLM|EngineCore|Worker" || true); do
+    echo "=== py-spy dump pid=$p $(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | cut -c1-120)"
+    timeout 60 py-spy dump --pid "$p" 2>&1 || true
+  done
+  nvidia-smi --query-gpu=index,utilization.gpu,memory.used --format=csv || true
 }
 
 stop_vllm() {
