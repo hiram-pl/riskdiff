@@ -156,6 +156,6 @@ Keep at least 25,000 SU in reserve.
 | 2026-12-10 | 04_pilot | 42853321 | FAILED in 3 min (~2 SU): vLLM 0.35.0 (latest) has no Qwen4; transformers 5.25.1 lacks `qwen4_moe`. 5.27.0 has it: upgrade after the Qwen3.6 pilot, rerun with `--model-impl transformers` |
 | 2026-12-10 | 04_pilot | 42853322 | cancelled after 37 min (~23 SU): vLLM tp=2 hung at NCCL init. Fix: `NCCL_P2P_DISABLE=1`, `NCCL_IB_DISABLE=1` in config.env |
 | 2026-12-10 | 04_pilot | 42859830 | FAILED after 40 min (~25 SU): NCCL fixed, then hung 7 s into vLLM's Qwen GDN Triton warmup. Added node-local Triton cache + py-spy dump on stall |
-| 2026-12-10 | 04_pilot | 42863163 | a5000x2, Qwen3.6-35B-A3B-FP8, retry with local Triton cache |
+| 2026-12-10 | 04_pilot | 42863163 | a5000x2, Qwen3.6-35B-A3B-FP8, retry with local Triton cache: vLLM ready in 15 min (hang fixed), extracting 1,491 rows |
 | 2026-12-10 | 04_pilot | 42863221 | FAILED in 4 min (~2 SU): CUDA OOM. Under the Transformers backend Qwen4's per-layer n-gram embedding is a single unsharded 38 GiB tensor, more than any Savio GPU (A40 48 GB can't hold it plus the model). **Qwen4 dropped until vLLM supports it natively** |
 | 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); user approved Dec 10. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
