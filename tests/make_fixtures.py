@@ -133,6 +133,13 @@ ABS_OMITTED = """<html><body>
 <p>Item 2. Properties. Omitted.</p>
 </body></html>"""
 
+# Whole filing inside one <pre> block (common 2006-2008): paragraphs are blank-line separated.
+PRE_BLOCK = ("<html><body><pre>\nANNUAL REPORT\n\nITEM 1. BUSINESS\n\n" + BODY +
+             "\n\n                                      11\nITEM 1A. RISK FACTORS\n\n" +
+             "\n\n".join(["WE DEPEND ON KEY CUSTOMERS. " + BODY, "WE FACE COMPETITION. " + BODY,
+                           "OUR STOCK IS VOLATILE. " + BODY]) +
+             "\n\nITEM 1B. UNRESOLVED STAFF COMMENTS\n\nNone.\n\nITEM 2. PROPERTIES\n\nWe lease.\n</pre></body></html>")
+
 CASES = {
     "modern_ixbrl": (MODERN_IXBRL, "ok", 3),
     "old_bold_italic_toc_paragraph": (OLD_BOLD_ITALIC_TOC_PARAGRAPH, "ok", 3),
@@ -144,4 +151,5 @@ CASES = {
     "inline_item_midblock": (INLINE_ITEM_MIDBLOCK, "ok", None),
     "toc_item_bare_heading": (TOC_ITEM_BARE_HEADING, "ok", 3),
     "abs_omitted": (ABS_OMITTED, "omitted_src", 0),
+    "pre_block": (PRE_BLOCK, "ok", 3),
 }

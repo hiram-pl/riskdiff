@@ -55,6 +55,9 @@ def test_v2_fallbacks():
     out = parse_document(CASES["toc_item_bare_heading"][0].encode())
     assert out.get("fallback") == "relaxed", out.get("fallback")
     assert rf_units(out)[0]["heading"].startswith("Our customers are concentrated")
+    out = parse_document(CASES["pre_block"][0].encode())
+    assert out.get("fallback", "").startswith("inline"), out.get("fallback")
+    assert rf_units(out)[0]["body"].startswith("WE DEPEND ON KEY CUSTOMERS")
     # strict-pass layouts must not touch the fallbacks (keeps v1 rf_ids stable)
     for name in ("modern_ixbrl", "old_bold_italic_toc_paragraph", "inline_headings", "italic_only", "bullet_table"):
         assert "fallback" not in parse_document(CASES[name][0].encode()), name

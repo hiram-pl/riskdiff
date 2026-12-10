@@ -323,6 +323,7 @@ INLINE_END_RE = re.compile(
 INLINE_ITEM1_RE = re.compile(r"item\s*1\W{1,5}business\b", re.I)
 XREF_BEFORE_RE = re.compile(r"\b(see|in|under|at|refer\w*|discuss\w*|describ\w*|set\s+forth|part\s+i)\W*$", re.I)
 XREF_AFTER = "\"'”’),;"
+BLANK_LINE_RE = re.compile(r"\n[ \t\r\xa0]*\n")  # paragraph breaks inside <pre> text
 
 
 def _split_runs(runs: list, cuts: list[int]) -> list[Segment]:
@@ -347,7 +348,8 @@ def _split_inline_items(segs: list[Segment]) -> list[Segment]:
     res: list[Segment] = []
     for seg in segs:
         raw = "".join(r[0] for r in seg.runs)
-        cuts = []
+        # long blocks are usually <pre> plain text: split at blank lines into paragraphs
+        cuts = [m.end() for m in BLANK_LINE_RE.finditer(raw)] if len(raw) > 2000 else []
         for rx, cut_after in ((INLINE_START_RE, True), (INLINE_END_RE, False), (INLINE_ITEM1_RE, False)):
             for m in rx.finditer(raw):
                 if XREF_BEFORE_RE.search(raw[max(0, m.start() - 25):m.start()]):
@@ -382,8 +384,8 @@ def _locate_relaxed(segs: list[Segment]) -> tuple[int, int] | None:
 
 
 # ---------------------------------------------------------------- per-file driver
-def _from_location(segs: list[Segment], loc: tuple[int, int] | None) -> dict:
-    if loc is None:
+def _from_location(segs: list[Segment], loc: tuple[int, int] | None, need_end: bool = False) -> dict:
+    if loc is None or (need_end and loc[1] >= len(segs)):  # fallbacks must stop at Item 1B/2/3
         return {"status": "not_found", "units": [], "item1a_text": ""}
     s, e = loc
     body = segs[s + 1:e]
@@ -417,7 +419,7 @@ def parse_document(raw: bytes) -> dict:
     for variant in ("relaxed", "inline", "inline_relaxed"):
         sg = _split_inline_items(segs) if variant.startswith("inline") else segs
         loc = _locate_relaxed(sg) if variant.endswith("relaxed") else find_item1a(sg)
-        alt = _from_location(sg, loc)
+        alt = _from_location(sg, loc, need_end=True)
         if alt["status"] == "ok":
             alt["fallback"] = variant
             return alt
