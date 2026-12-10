@@ -58,7 +58,10 @@ extra=()
 case "$step" in
   00_smoke_gpu|04_pilot|07_teacher) read -r -a extra <<< "$(gpu_flags "$RD_GPU_PROFILE")" ;;
   05_extract) read -r -a extra <<< "$(gpu_flags "$RD_GPU_PROFILE")"
-              extra+=("--array=0-$((RD_EXTRACT_TASKS-1))%${RD_MAX_PARALLEL}") ;;
+              # RD_MAX_PARALLEL counts GPUs, so x2 profiles run half as many tasks at once.
+              per=1; [[ "$RD_GPU_PROFILE" == *x2 ]] && per=2
+              conc=$(( RD_MAX_PARALLEL / per )); (( conc < 1 )) && conc=1
+              extra+=("--array=0-$((RD_EXTRACT_TASKS-1))%${conc}") ;;
   06_embed)   read -r -a extra <<< "$(gpu_flags a5000)"
               extra+=("--array=0-7%4") ;;
 esac

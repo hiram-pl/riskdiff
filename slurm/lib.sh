@@ -30,7 +30,7 @@ start_vllm() {
   # shellcheck disable=SC2086
   PYTHONFAULTHANDLER=1 vllm serve "$model" --served-model-name riskdiff --host 127.0.0.1 --port "$port" \
     --tensor-parallel-size "$tp" --max-model-len "$RD_MAX_MODEL_LEN" \
-    --gpu-memory-utilization 0.90 --max-num-seqs 256 $RD_VLLM_EXTRA_ARGS > "$VLLM_LOG" 2>&1 &
+    --gpu-memory-utilization "$RD_GPU_MEM_UTIL" --max-num-seqs 256 $RD_VLLM_EXTRA_ARGS > "$VLLM_LOG" 2>&1 &
   VLLM_PID=$!
   trap 'stop_vllm' EXIT
   local i

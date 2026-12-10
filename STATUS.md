@@ -1,7 +1,7 @@
 # RiskDiff status
 
 Last updated: 2026-12-10
-Budget: ~56,540 SU left (143,458 of 200,000 used). Core run is estimated at 3,400–9,800 SU.
+Budget: ~56,250 SU left (143,744 of 200,000 used, Dec 10). Main run projected at ~12,100 SU (pilot).
 Keep at least 25,000 SU in reserve.
 
 ## Done
@@ -71,21 +71,16 @@ Keep at least 25,000 SU in reserve.
 - [x] Freeze the parser. After this, a parser change means relabeling the affected filings.
   **Frozen Dec 10 at `item1a-v2`.**
 
-## Next: Sunday Dec 13 (~45 min)
+## Pilots (planned for Sun Dec 13)
 
-- [ ] Run the pilots:
-  ```bash
-  bin/submit 04_pilot
-  RD_GPU_PROFILE=a5000x2 bin/submit 04_pilot
-  RD_MODEL=Qwen/Qwen3.6-35B-A3B-FP8 bin/submit 04_pilot
-  ```
-- [ ] Compare the reports in `$RD_ROOT/reports/`:
-  - SU per 1,000 rows, and projected total SU;
-  - valid-JSON rate of 99% or more;
-  - fewer than ~120 output tokens per item;
-  - the 40 examples look right.
-- [ ] Set the winning `RD_MODEL` and `RD_GPU_PROFILE` in `config.env`.
-- [ ] If the projected main run is over ~12,000 SU, pick a cheaper option first.
+- [x] Run the pilots (Dec 10, done early). Qwen3.6 on a5000x2 passed; Qwen4 can't load on Savio
+  yet (see job log); A40s were all in maintenance.
+- [x] Compare the reports. `reports/pilot_a5000x2_qwen3.6-35b-a3b-fp8.md`: valid JSON 100.00%,
+  77 output tokens per item, the 40 examples look right, 2.63 SU per 1,000 rows, projected
+  11,690 SU (313 GPU-profile-hours) for 4.44 M risk factors.
+- [x] Set `RD_MODEL=Qwen/Qwen3.6-35B-A3B-FP8`, `RD_GPU_PROFILE=a5000x2` in `config.env`.
+- [x] Projected cost is ~12,100 SU with per-job startup (15 min); no cheaper option is available
+  (A40 in maintenance), and `RD_GPU_MEM_UTIL=0.95` should beat the pilot rate. Accepted.
 
 ## Next: finals week (Dec 14–18, 5 min a day)
 
@@ -119,6 +114,15 @@ Keep at least 25,000 SU in reserve.
 
 - Dec 9: Savio maintenance reservations (rolling reboots): savio3 incl. A40 nodes from Dec 10 09:00,
   savio2 and savio4 (A5000) from Dec 15/17. Expect longer queue waits; jobs resume where they stopped.
+
+- Dec 10: **pilot winner: Qwen/Qwen3.6-35B-A3B-FP8 on a5000x2** (delegated to Claude). It met every
+  criterion; Qwen4 OOMs under vLLM's Transformers backend (no native support yet) and no A40 was up.
+  The pilot was KV-cache bound (~17 requests running, ~175 waiting at 0.90 memory share), so
+  `RD_GPU_MEM_UTIL` now defaults to 0.95 (~37% more KV cache). Prefix caching gets 0% hits on this
+  hybrid model (1,088-token blocks > the ~700-token system prompt), so there is no gain there.
+  `bin/submit` now counts GPUs for the array cap: a5000x2 runs 3 tasks at once (6 GPUs), so the
+  main run takes ~4.5 days of wall time. Teacher and embed are submitted after extract, to stay
+  within 6 GPUs.
 
 - Dec 10: parse moved to savio3_htc (`bin/submit 03_parse --partition=savio3_htc --cpus-per-task=32`)
   because savio3 is reserved for maintenance with no end time; costs ~2.5x more but keeps the schedule.

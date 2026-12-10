@@ -61,7 +61,7 @@ run it early and again later. **Then spend 20 minutes on the parse report**
 ## 3. Pilot: pick the model and GPU (≈1–2 h each, ≈100–200 SU total)
 
 ```bash
-bin/submit 04_pilot                                         # default: A40 + Qwen4-35B-A3B-FP8
+bin/submit 04_pilot                                         # default: A5000x2 + Qwen3.6-35B-A3B-FP8
 RD_GPU_PROFILE=a5000x2 bin/submit 04_pilot                  # same model on 2x A5000
 RD_MODEL=Qwen/Qwen3.6-35B-A3B-FP8 bin/submit 04_pilot       # fallback model
 source config.env && source $RD_VENV/bin/activate
