@@ -157,4 +157,5 @@ Keep at least 25,000 SU in reserve.
 | 2026-12-10 | 04_pilot | 42853322 | cancelled after 37 min (~23 SU): vLLM tp=2 hung at NCCL init. Fix: `NCCL_P2P_DISABLE=1`, `NCCL_IB_DISABLE=1` in config.env |
 | 2026-12-10 | 04_pilot | 42859830 | FAILED after 40 min (~25 SU): NCCL fixed, then hung 7 s into vLLM's Qwen GDN Triton warmup. Added node-local Triton cache + py-spy dump on stall |
 | 2026-12-10 | 04_pilot | 42863163 | a5000x2, Qwen3.6-35B-A3B-FP8, retry with local Triton cache |
-| 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); waiting for the user's OK. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
+| 2026-12-10 | 04_pilot | 42863221 | a5000x2, Qwen4-35B-A3B-FP8, `--model-impl transformers --trust-remote-code` (user approved) |
+| 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); user approved Dec 10. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
