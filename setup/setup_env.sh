@@ -8,10 +8,13 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 source "$REPO/config.env"
 mkdir -p "$RD_ROOT" "$HF_HOME" "$PIP_CACHE_DIR" "$UV_CACHE_DIR"
 
-module load python 2>/dev/null || module load anaconda3 2>/dev/null || true
-PY="$(command -v python3.12 || command -v python3.11 || command -v python3)"
+# Use the cluster's Python module, not /usr/bin/python3.x: the system Pythons lack Python.h, and
+# Triton (inside vLLM) compiles a small C helper against it at startup.
+module load "$RD_PYTHON_MODULE"
+PY="$(command -v python3)"
 echo "Using $PY ($($PY --version))"
 "$PY" -c 'import sys; assert sys.version_info >= (3, 10), "need Python >= 3.10"'
+"$PY" -c 'import os, sysconfig; h = os.path.join(sysconfig.get_paths()["include"], "Python.h"); assert os.path.exists(h), "no Python.h for " + h + ": pick another RD_PYTHON_MODULE"'
 
 if [[ ! -d "$RD_VENV" ]]; then
   "$PY" -m venv "$RD_VENV"
