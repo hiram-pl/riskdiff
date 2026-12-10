@@ -13,35 +13,32 @@ Keep at least 25,000 SU in reserve.
   - the full pipeline end to end against a mock LLM server
 - [x] Added `CLAUDE.md`
 - [x] Pushed the code to github.com/hiram-pl/riskdiff (public)
+- [x] Requested a WRDS account (Dec 9; gives CRSP stock returns)
 - [ ] Nothing has run on Savio or on real EDGAR filings yet
 
-## Next: tonight (Wed Dec 9, ~1 hour)
+## Next: tonight (Wed Dec 9, ~45 min)
 
-1. Send two emails. Both take days to come back.
-   - [ ] **PI:** OK to spend ~10,000–18,000 SU from the group allowance? (Account name is in step 3.)
-   - [ ] **WRDS:** request an account with your berkeley.edu email at
-     wrds-www.wharton.upenn.edu/register (gives CRSP stock returns).
-2. - [ ] Clone the code on Savio:
+1. - [ ] Clone the code on Savio:
      ```bash
      ssh YOU@hpc.brc.berkeley.edu
      git clone https://github.com/hiram-pl/riskdiff.git && cd riskdiff
      git update-index --skip-worktree config.env   # your account/email never get committed
      ```
-3. - [ ] Find your account name:
+2. - [ ] Find your account name:
      ```bash
      sacctmgr -p show associations user=$USER
      ```
      Check that `a40_gpu3_normal` and `a5k_gpu4_normal` appear in the output.
-4. - [ ] Edit `config.env` (`nano config.env`):
-     - `ACCOUNT`: the account name from step 3
+3. - [ ] Edit `config.env` (`nano config.env`):
+     - `ACCOUNT`: the account name from step 2
      - `SEC_USER_AGENT`: your name and email, e.g. "Jane Doe jdoe@berkeley.edu"
      - The repo is **public**: never commit or push the real `config.env`. The skip-worktree
-       line in step 2 keeps git from picking it up.
-5. - [ ] Set up the environment (~10 min):
+       line in step 1 keeps git from picking it up.
+4. - [ ] Set up the environment (~10 min):
      ```bash
      bash setup/setup_env.sh
      ```
-6. - [ ] Submit everything. This chains manifest -> download -> parse:
+5. - [ ] Submit everything. This chains manifest -> download -> parse:
      ```bash
      bin/submit 00_smoke_cpu
      bin/submit 00_smoke_gpu
@@ -116,8 +113,7 @@ Keep at least 25,000 SU in reserve.
 
 | Item | Asked | Answer |
 | --- | --- | --- |
-| PI OK on SU spend | | |
-| WRDS account | | |
+| WRDS account | 2026-12-09 | |
 
 ## Job log
 
