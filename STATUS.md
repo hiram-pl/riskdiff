@@ -60,15 +60,16 @@ Keep at least 25,000 SU in reserve.
 - [x] **GPU test:** (failed, fixed, passed Dec 10 on A5000) the log should end with `GPU smoke test passed`. If it doesn't, downloads keep
   running regardless. Fix it before Sunday (paste the last 30 log lines to Claude).
 
-## Next: Saturday Dec 12 (~20 min)
+## Parser review (planned Sat Dec 12; done Thu Dec 10)
 
-- [ ] Confirm the download and parse finished: `python -m riskdiff.status`
-- [ ] Read `$RD_ROOT/reports/parse_report.md`. Check two things:
+- [x] Confirm the download and parse finished: `python -m riskdiff.status`
+- [x] Read `$RD_ROOT/reports/parse_report.md`. Check two things:
   - most filings are `ok`;
   - the paragraph-fallback share is under ~15% in most years.
-- [ ] Spot-check 10 random filings. Run
+- [x] Spot-check 10 random filings. Run
   `python -m riskdiff.parse_item1a --file <path>` and compare the headings with the 10-K on EDGAR.
-- [ ] Freeze the parser. After this, a parser change means relabeling the affected filings.
+- [x] Freeze the parser. After this, a parser change means relabeling the affected filings.
+  **Frozen Dec 10 at `item1a-v2`.**
 
 ## Next: Sunday Dec 13 (~45 min)
 
@@ -128,8 +129,9 @@ Keep at least 25,000 SU in reserve.
   saying "Omitted.". Fixed in **item1a-v2** with fallbacks that run only when the strict pass fails:
   on 300-filing samples, v1-ok filings were 300/300 identical, 22% of not_found recovered
   (median ~30 risk factors each), ABS "Omitted." now `omitted_src`. 10-filing spot-check against
-  the downloaded EDGAR documents: headings and boundaries correct. **Parser freezes at item1a-v2**
-  once the full re-parse confirms every v1-ok filing is unchanged.
+  the downloaded EDGAR documents: headings and boundaries correct. **Parser frozen at item1a-v2**
+  (full re-parse confirmed every v1-ok filing unchanged). 91% of the 2,548 recovered filings are
+  split by paragraph (`seg_method = paragraph`): plain-text filings have no bold headings.
 
 ## Waiting on
 
@@ -150,4 +152,4 @@ Keep at least 25,000 SU in reserve.
 | 2026-12-10 | 00_smoke_gpu | 42842575 | **passed** on A5000: vLLM 0.35.0, torch 2.14 cu132, valid structured JSON |
 | 2026-12-10 | 02_download | 42842576 | retry recovered 32; 186 still fail (0.12%), likely missing on EDGAR |
 | 2026-12-10 | 03_parse | 42842577 | done (item1a-v1) in ~35 min on savio3_htc: 76.8% ok, 8.9% omitted_src, 7.3% short, 6.8% not_found; fallback <15% every year |
-| 2026-12-10 | 03_parse | 42848397 | re-parse with item1a-v2 (`RD_PARSE_ARGS=--force`); v1 output kept in `parsed_item1a-v1/` |
+| 2026-12-10 | 03_parse | 42848397 | item1a-v2 re-parse done: all 122,116 v1-ok filings (4,450,373 rows) identical; +2,548 recovered (2006 ok 60.0%->68.9%); 78.4% ok overall, ~4.44M risk factors. v1 output in `parsed_item1a-v1/` |
