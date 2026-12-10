@@ -8,10 +8,11 @@ Keep at least 25,000 SU in reserve.
 
 - [x] Ranked the project ideas and picked RiskDiff (SEC 10-K risk factors, labeled by an LLM)
 - [x] Wrote the project plan doc (ranking, design, budget, schedule, work phase, risks)
-- [x] Wrote the compute-phase code (`riskdiff-savio`) and tested it locally:
+- [x] Wrote the compute-phase code (`riskdiff`) and tested it locally:
   - the parser on 7 synthetic 10-K layouts;
   - the full pipeline end to end against a mock LLM server
 - [x] Added `CLAUDE.md`
+- [x] Pushed the code to github.com/hiram-pl/riskdiff (public)
 - [ ] Nothing has run on Savio or on real EDGAR filings yet
 
 ## Next: tonight (Wed Dec 9, ~1 hour)
@@ -20,11 +21,11 @@ Keep at least 25,000 SU in reserve.
    - [ ] **PI:** OK to spend ~10,000–18,000 SU from the group allowance? (Account name is in step 3.)
    - [ ] **WRDS:** request an account with your berkeley.edu email at
      wrds-www.wharton.upenn.edu/register (gives CRSP stock returns).
-2. - [ ] Copy the code to Savio. From your laptop:
+2. - [ ] Clone the code on Savio:
      ```bash
-     scp riskdiff-savio.zip CLAUDE.md STATUS.md YOU@dtn.brc.berkeley.edu:~
      ssh YOU@hpc.brc.berkeley.edu
-     unzip riskdiff-savio.zip && mv CLAUDE.md STATUS.md riskdiff-savio/ && cd riskdiff-savio
+     git clone https://github.com/hiram-pl/riskdiff.git && cd riskdiff
+     git update-index --skip-worktree config.env   # your account/email never get committed
      ```
 3. - [ ] Find your account name:
      ```bash
@@ -34,6 +35,8 @@ Keep at least 25,000 SU in reserve.
 4. - [ ] Edit `config.env` (`nano config.env`):
      - `ACCOUNT`: the account name from step 3
      - `SEC_USER_AGENT`: your name and email, e.g. "Jane Doe jdoe@berkeley.edu"
+     - The repo is **public**: never commit or push the real `config.env`. The skip-worktree
+       line in step 2 keeps git from picking it up.
 5. - [ ] Set up the environment (~10 min):
      ```bash
      bash setup/setup_env.sh

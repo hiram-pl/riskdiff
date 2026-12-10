@@ -15,10 +15,9 @@ Every step is **resumable**: rerun the same command and it skips finished work.
 ## 0. One-time setup (≈30 min, on a login node)
 
 ```bash
-# from your laptop
-scp riskdiff-savio.zip YOU@dtn.brc.berkeley.edu:~
 ssh YOU@hpc.brc.berkeley.edu
-unzip riskdiff-savio.zip && cd riskdiff-savio
+git clone https://github.com/hiram-pl/riskdiff.git && cd riskdiff
+git update-index --skip-worktree config.env   # public repo: keep your account/email out of git
 
 sacctmgr -p show associations user=$USER    # find your account (e.g. fc_mylab) and QoS names
 nano config.env                             # set ACCOUNT and SEC_USER_AGENT ("Name email")
