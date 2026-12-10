@@ -47,17 +47,17 @@ Keep at least 25,000 SU in reserve.
      ```
      Write the job IDs in the table at the bottom.
 
-## Next: tomorrow morning (Thu Dec 10, 5 min)
+## Thu Dec 10 (done)
 
-- [ ] Check the two smoke-test logs:
+- [x] Check the two smoke-test logs:
   ```bash
   source config.env
   cat $RD_ROOT/logs/rd_smoke_cpu_*.out
   tail -20 $RD_ROOT/logs/rd_smoke_gpu_*.out
   ```
-- [ ] **CPU test:** the SEC line should start with `200`. If it doesn't, compute nodes have no
+- [x] **CPU test:** (passed Dec 9) the SEC line should start with `200`. If it doesn't, compute nodes have no
   internet. Run `scancel -u $USER` and follow "No internet on compute nodes" in README.md.
-- [ ] **GPU test:** the log should end with `GPU smoke test passed`. If it doesn't, downloads keep
+- [x] **GPU test:** (failed, fixed, passed Dec 10 on A5000) the log should end with `GPU smoke test passed`. If it doesn't, downloads keep
   running regardless. Fix it before Sunday (paste the last 30 log lines to Claude).
 
 ## Next: Saturday Dec 12 (~20 min)
@@ -138,6 +138,6 @@ Keep at least 25,000 SU in reserve.
 | 2026-12-09 | 01_manifest | 42814097 | done in 85 s: 159,237 10-Ks, 2,215,761 8-Ks, 47,835 companies |
 | 2026-12-09 | 02_download | 42814098 | done in 8.9 h: 159,019 ok, 218 failed (0.14%), 340 GB |
 | 2026-12-09 | 03_parse | 42814099 | cancelled Dec 10: stuck behind savio3 maintenance |
-| 2026-12-10 | 00_smoke_gpu | 42842575 | retry on A5000 (A40 nodes in maintenance) |
-| 2026-12-10 | 02_download | 42842576 | `--retry-failed` for the 218 failures |
-| 2026-12-10 | 03_parse | 42842577 | on savio3_htc, 32 cores (~85 SU/h, est. 170-430 SU), after the retry |
+| 2026-12-10 | 00_smoke_gpu | 42842575 | **passed** on A5000: vLLM 0.35.0, torch 2.14 cu132, valid structured JSON |
+| 2026-12-10 | 02_download | 42842576 | retry recovered 32; 186 still fail (0.12%), likely missing on EDGAR |
+| 2026-12-10 | 03_parse | 42842577 | running on savio3_htc, ~33 s/shard (~35 min, ~50 SU). Early shards: ~76% ok, ~7% not_found, ~7% short, ~9% omitted_src |
