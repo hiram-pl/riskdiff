@@ -67,6 +67,7 @@ case "$step" in
 esac
 
 base=(sbatch --parsable --account="$ACCOUNT" --output="$RD_ROOT/logs/%x_%A_%a.out")
+if [[ -n "${RD_EXCLUDE_NODES:-}" ]]; then base+=("--exclude=$RD_EXCLUDE_NODES"); fi
 prev=""
 ids=()
 for ((i = 1; i <= chain; i++)); do
