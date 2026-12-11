@@ -64,7 +64,8 @@ stop_vllm() {
   fi
 }
 
-# Seconds left in this job minus a safety margin, for --stop-after.
+# Seconds left in this job minus a 15 min safety margin, for --stop-after. Prints -1 when under
+# 25 min remain: too little to start a new input (extract.py exits at once on a negative value).
 budget_seconds() {
   local left; left="$(squeue -h -j "$SLURM_JOB_ID" -o %L 2>/dev/null || echo "")"
   python3 - "$left" <<'PY'
@@ -78,7 +79,7 @@ while len(parts) < 3:
     parts.insert(0, 0)
 h, m, sec = parts[-3:]
 total = days * 86400 + h * 3600 + m * 60 + sec
-print(max(600, total - 900) if total else 0)
+print(0 if not total else (total - 900 if total - 900 >= 600 else -1))
 PY
 }
 

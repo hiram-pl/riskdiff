@@ -21,8 +21,8 @@ fi
 echo "shards: ${todo[*]}"
 start_vllm "$RD_MODEL"
 for ss in "${todo[@]}"; do
-  # budget_seconds floors at 600: that means <25 min left, too little to start another shard.
-  if (( $(budget_seconds) <= 600 )); then echo "time budget used up: leaving shard $ss for the next link"; break; fi
+  # budget_seconds prints -1 when <25 min are left, too little to start another shard.
+  if (( $(budget_seconds) < 0 )); then echo "time budget used up: leaving shard $ss for the next link"; break; fi
   python -m riskdiff.extract --input "$RD_ROOT/parsed/risk_factors_$ss.parquet" \
     --out "$RD_ROOT/llm/$RD_RUN_NAME/shard_$ss" --model-label "$RD_MODEL" --stop-after "$(budget_seconds)"
 done

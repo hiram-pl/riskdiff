@@ -215,8 +215,12 @@ def main() -> None:
     ap.add_argument("--flush-every", type=int, default=2000)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--stop-after", type=float, default=None,
-                    help="seconds; stop taking new work after this (set by the Slurm script from time left)")
+                    help="seconds; stop taking new work after this (set by the Slurm script from time "
+                         "left). Negative: no time left, exit without starting")
     a = ap.parse_args()
+    if a.stop_after is not None and a.stop_after < 0:
+        print(f"no time left in this job: skipping {a.input} (the next run picks it up)", flush=True)
+        return
     df = load_rows(a.input, a.limit)
     asyncio.run(Runner(a).run(df))
 
