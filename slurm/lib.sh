@@ -26,11 +26,15 @@ start_vllm() {
   # concurrent workers and jobs.
   export TRITON_CACHE_DIR="${TRITON_CACHE_DIR:-${TMPDIR:-/tmp}/triton-${USER}-${SLURM_JOB_ID:-0}}"
   mkdir -p "$TRITON_CACHE_DIR"
+  # vLLM's custom all-reduce (direct GPU-to-GPU over PCIe) hung startup on some A5000 pairs
+  # (Dec 10, 3 of 6 tp=2 starts); NCCL via host memory is safe and nearly as fast here.
+  local car=()
+  if (( tp > 1 )) && [[ "${RD_CUSTOM_ALLREDUCE:-0}" != 1 ]]; then car=(--disable-custom-all-reduce); fi
   # Only long-stable flags here; version-specific ones go in RD_VLLM_EXTRA_ARGS.
   # shellcheck disable=SC2086
   PYTHONFAULTHANDLER=1 vllm serve "$model" --served-model-name riskdiff --host 127.0.0.1 --port "$port" \
     --tensor-parallel-size "$tp" --max-model-len "$RD_MAX_MODEL_LEN" \
-    --gpu-memory-utilization "$RD_GPU_MEM_UTIL" --max-num-seqs 256 $RD_VLLM_EXTRA_ARGS > "$VLLM_LOG" 2>&1 &
+    --gpu-memory-utilization "$RD_GPU_MEM_UTIL" --max-num-seqs 256 "${car[@]+"${car[@]}"}" $RD_VLLM_EXTRA_ARGS > "$VLLM_LOG" 2>&1 &
   VLLM_PID=$!
   trap 'stop_vllm' EXIT
   local i
