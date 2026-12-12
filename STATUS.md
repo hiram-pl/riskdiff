@@ -1,6 +1,6 @@
 # RiskDiff status
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 Budget: ~56,250 SU left (143,744 of 200,000 used, Dec 10). Main run projected at ~12,100 SU (pilot).
 Keep at least 25,000 SU in reserve.
 
@@ -169,5 +169,6 @@ Keep at least 25,000 SU in reserve.
 | 2026-12-10 | 05_extract | 42864794_0 | TIMEOUT at 8 h as planned: shard 000 done, 004 at 61k/72k, 008 at 3k, all flushed. Fix: after the budget it kept opening shards for ~15 min; the loop now stops when <25 min remain |
 | 2026-12-11 | 05_extract | 42864794_4,7,8 | TIMEOUT at 8 h as planned. The loop fix didn't reach queued jobs (Slurm snapshots the sbatch at submit), so the stop now lives in runtime code: `budget_seconds` prints -1 under 25 min and `extract.py` exits at once on it. 5 shards done by 08:24; tasks 9-11 running at 15,800-18,200 items/h, 100% valid |
 | 2026-12-11 | 05_extract | 42864794_12 | COMPLETED in 7 h 46 min: first task with the runtime budget stop, which skipped its 2 unopened shards cleanly. Slurm's array throttle stuck twice after the cancellations (fixed with `scontrol update ArrayTaskThrottle=3`). 19:08: 1.15 M rows (26%), 8 shards done; the busy partition gives 2 of 3 slots, ~35k rows/h |
+| 2026-12-12 | 05_extract | 42864794_13,14 / 42864795 | 13 and 14 COMPLETED. Overnight only task 15 ran: `afterany` holds each link until its slowest task ends, idling 2 of 3 slots for ~8 h. At 08:41, 1.39 M rows (31%), 11 shards done. Released link 2 now (throttle 2 while link-1 task 15 runs; its task 15 still waits on `42864794_15`). The watcher raises it to 3 when link 1 ends. TODO: avoid this tail in `--chain` (per-task dependencies) |
 | 2026-12-10 | 04_pilot | 42863221 | FAILED in 4 min (~2 SU): CUDA OOM. Under the Transformers backend Qwen4's per-layer n-gram embedding is a single unsharded 38 GiB tensor, more than any Savio GPU (A40 48 GB can't hold it plus the model). **Qwen4 dropped until vLLM supports it natively** |
 | 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); user approved Dec 10. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
