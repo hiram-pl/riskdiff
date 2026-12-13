@@ -110,8 +110,8 @@ On Savio, from the repo root, run `bin/submit <step>`. For progress, run
   | savio3_htc | 2.67 SU per core-hour |
   | savio3 | 32 SU per node-hour (whole node billed, so use all 32 cores) |
 
-  The user has about 56,500 SU left, possibly shared with their research group. Keep at least
-  25,000 SU in reserve.
+  The account is a course pool shared with the class (balance in STATUS.md). There is no SU cap
+  or reserve (user, Dec 12), but still state each job's cost.
 - **GPUs.** A40 (48 GB) and A5000 (24 GB) are Ampere cards with no native FP8. FP8 checkpoints
   may need fallbacks: BF16 across two A40s, int4 builds, or smaller dense models.
 - **Scratch storage** (`/global/scratch/users/$USER`) is not backed up.
