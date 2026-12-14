@@ -62,6 +62,29 @@ stop_vllm() {
   if [[ -n "${VLLM_PID:-}" ]] && kill -0 "$VLLM_PID" 2>/dev/null; then
     kill "$VLLM_PID"; sleep 5; kill -9 "$VLLM_PID" 2>/dev/null || true
   fi
+  rebalance_throttle || true
+}
+
+# Slurm sometimes leaves array tasks pending on "JobArrayTaskLimit" with fewer tasks running
+# than the throttle allows. On exit, reset the throttle of every released (not Dependency)
+# pending array of this step so the step as a whole runs RD_MAX_PARALLEL GPUs again.
+rebalance_throttle() {
+  [[ -n "${SLURM_ARRAY_JOB_ID:-}" && -n "${SLURM_JOB_NAME:-}" ]] || return 0
+  local per cap others free me j mine pend give
+  me="${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
+  per=$(n_gpus); cap=$(( ${RD_MAX_PARALLEL:-6} / per )); (( cap < 1 )) && cap=1
+  others=$(squeue -u "$USER" -t R -h -o "%i" -n "$SLURM_JOB_NAME" | grep -vc "^${me}\$" || true)
+  free=$(( cap - others )); (( free > 0 )) || return 0
+  # oldest released array first, so the free slots are not handed out twice
+  for j in $(squeue -u "$USER" -t PD -h -o "%F %r" -n "$SLURM_JOB_NAME" | awk '$2 != "Dependency" {print $1}' | sort -un); do
+    mine=$(squeue -u "$USER" -t R -h -o "%F %i" -n "$SLURM_JOB_NAME" | awk -v j="$j" -v me="$me" '$1 == j && $2 != me' | wc -l)
+    pend=$(squeue -u "$USER" -t PD -h -r -o "%F" -n "$SLURM_JOB_NAME" | awk -v j="$j" '$1 == j' | wc -l)
+    give=$(( pend < free ? pend : free ))
+    (( mine + give > 0 )) || continue   # a throttle of 0 means "unlimited" to Slurm
+    echo "rebalance: array $j throttle -> $(( mine + give ))"
+    scontrol update JobId="$j" ArrayTaskThrottle=$(( mine + give )) || true
+    free=$(( free - give ))
+  done
 }
 
 # Seconds left in this job minus a 15 min safety margin, for --stop-after. Prints -1 when under
