@@ -1,7 +1,7 @@
 # RiskDiff status
 
-Last updated: 2026-12-13
-Budget: ~43,150 SU left (156,849 of 200,000 used, Dec 13 09:53; the class shares the pool). Main run projected at ~12,100 SU (pilot).
+Last updated: 2026-12-14
+Budget: ~39,880 SU left (160,120 of 200,000 used, Dec 14 11:51; the class shares the pool). Main run projected at ~12,100 SU (pilot).
 No SU reserve: the user dropped it on Dec 12.
 
 ## Done
@@ -172,5 +172,6 @@ No SU reserve: the user dropped it on Dec 12.
 | 2026-12-12 | 05_extract | 42864794_13,14 / 42864795 | 13 and 14 COMPLETED. Overnight only task 15 ran: `afterany` holds each link until its slowest task ends, idling 2 of 3 slots for ~8 h. At 08:41, 1.39 M rows (31%), 11 shards done. Released link 2 now (throttle 2 while link-1 task 15 runs; its task 15 still waits on `42864794_15`). The watcher raises it to 3 when link 1 ends. TODO: avoid this tail in `--chain` (per-task dependencies) |
 | 2026-12-12 | 05_extract | 42864794 done / 42864795 | Link 1 finished (task 15 COMPLETED); link 2 at throttle 3, tasks 0-1 COMPLETED, 2, 3 and 15 running. At 19:05, 1.82 M rows (41%), 15 shards done, ~41k rows/h. Account at 44,569 SU, but the class is drawing ~340 SU/h besides us, so it could reach the 25k reserve before we finish |
 | 2026-12-13 | 05_extract | 42864795 | Link 2 tasks 0-5 and 15 COMPLETED; 6, 7 and 8 running, 9-14 queued. 24/64 shards done at 09:53. SU drew only ~1.4k overnight |
+| 2026-12-14 | 05_extract | 42864795 / 42864796 | Link 2: 15/16 COMPLETED; task 14 stuck on the throttle glitch with nothing running from 03:14 to 11:51 (SSH down, watcher off). Reset the throttle, released link 3 early (dependency cleared, throttle 2). Both waiting on Priority: A5000s fully allocated, 819 jobs pending. 37/64 shards done. Maintenance reservation savio4_reboot_pt2 starts Dec 17 09:00 on n0137-n0246 |
 | 2026-12-10 | 04_pilot | 42863221 | FAILED in 4 min (~2 SU): CUDA OOM. Under the Transformers backend Qwen4's per-layer n-gram embedding is a single unsharded 38 GiB tensor, more than any Savio GPU (A40 48 GB can't hold it plus the model). **Qwen4 dropped until vLLM supports it natively** |
 | 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); user approved Dec 10. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
