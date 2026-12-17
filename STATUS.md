@@ -1,7 +1,7 @@
 # RiskDiff status
 
-Last updated: 2026-12-16
-Budget: ~36,460 SU left (163,538 of 200,000 used, Dec 16 16:48; the class shares the pool). Main run projected at ~12,100 SU (pilot).
+Last updated: 2026-12-17
+Budget: ~35,590 SU left (164,406 of 200,000 used, Dec 17 08:50; the class shares the pool). Main run projected at ~12,100 SU (pilot).
 No SU reserve: the user dropped it on Dec 12.
 
 ## Done
@@ -179,5 +179,7 @@ No SU reserve: the user dropped it on Dec 12.
 | 2026-12-16 | 05_extract | 42864796 / 42864797 | Links 3 and 4 COMPLETED except task 15 (shard 063), which FAILED both times ~14 min in, right after vLLM was ready: on an array's highest task `$SLURM_JOB_ID` is the master ID, so `budget_seconds` got one squeue line per queued task and `--stop-after` got ''. Fixed in 9f0b4ec (queries `<array>_<task>`). 63/64 shards done; shard 063 at 46,808 of 70,127 rows |
 | 2026-12-16 | 05_extract | 43385313_15 | resubmitted shard 063 alone (`--array=15`), ~23k rows, ~2 h, ~65 SU. Pending on Priority at 16:50; A5000 maintenance reservation starts Dec 17 09:00 |
 | 2026-12-16 | 06_embed / 07_teacher | 43385463-64 / 43385465-67 | submitted (user approved): embed chain of 2 (8 A5000 tasks, 4 at a time, est. <=150 SU); teacher chain of 3 on a5000x2, first link afterany the shard-063 job (6-GPU cap), est. 300-900 SU. 43385313_15 started 16:55 on n0125 |
+| 2026-12-17 | 05_extract / 06_embed | 43385313_15, 43385463_0-2 | TIMEOUT at 8 h with 0 s CPU: all four ran on n0120/n0125 and hung on scratch I/O before doing any work (extract stopped before `shards:`, embed before loading the model). Same steps worked elsewhere. ~750 SU lost. Embed tasks 3-6 COMPLETED in ~1.6 h each (8 shards per task, ~12 min each): 32/64 embedding shards done |
+| 2026-12-17 | 05_extract | 43409754_15 | resubmitted shard 063 with `RD_EXCLUDE_NODES=n0120.savio4,n0125.savio4` (full names needed). Same exclusion added to queued embed 43385463_7 / 43385464 and teacher 43385465-67; teacher link 1 now afterany:43409754 (6-GPU cap). Embed link 2 redoes tasks 0-2 (~90 SU) |
 | 2026-12-10 | 04_pilot | 42863221 | FAILED in 4 min (~2 SU): CUDA OOM. Under the Transformers backend Qwen4's per-layer n-gram embedding is a single unsharded 38 GiB tensor, more than any Savio GPU (A40 48 GB can't hold it plus the model). **Qwen4 dropped until vLLM supports it natively** |
 | 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); user approved Dec 10. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
