@@ -90,14 +90,23 @@ rebalance_throttle() {
 # Seconds left in this job minus a 15 min safety margin, for --stop-after. Prints -1 when under
 # 25 min remain: too little to start a new input (extract.py exits at once on a negative value).
 budget_seconds() {
-  local left; left="$(squeue -h -j "$SLURM_JOB_ID" -o %L 2>/dev/null || echo "")"
+  # Query this task, not $SLURM_JOB_ID: on an array's highest task that equals the array's
+  # master ID, and squeue -j would list every queued task of the array (one line each).
+  local id="$SLURM_JOB_ID"
+  [[ -n "${SLURM_ARRAY_JOB_ID:-}" ]] && id="${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
+  local left; left="$(squeue -h -j "$id" -o %L 2>/dev/null || echo "")"
   python3 - "$left" <<'PY'
 import sys
-s = sys.argv[1].strip()
+lines = sys.argv[1].split()
+s = lines[0] if lines else ""
 days = 0
-if "-" in s:
-    d, s = s.split("-", 1); days = int(d)
-parts = [int(x) for x in s.split(":")] if s else []
+try:
+    if "-" in s:
+        d, s = s.split("-", 1); days = int(d)
+    parts = [int(x) for x in s.split(":")] if s else []
+except ValueError:
+    parts = []  # unparseable: no budget (0) rather than crash the job
+    days = 0
 while len(parts) < 3:
     parts.insert(0, 0)
 h, m, sec = parts[-3:]
