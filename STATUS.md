@@ -1,7 +1,7 @@
 # RiskDiff status
 
-Last updated: 2026-12-15
-Budget: ~38,130 SU left (161,867 of 200,000 used, Dec 15 18:40; the class shares the pool). Main run projected at ~12,100 SU (pilot).
+Last updated: 2026-12-16
+Budget: ~36,460 SU left (163,538 of 200,000 used, Dec 16 16:48; the class shares the pool). Main run projected at ~12,100 SU (pilot).
 No SU reserve: the user dropped it on Dec 12.
 
 ## Done
@@ -176,5 +176,7 @@ No SU reserve: the user dropped it on Dec 12.
 | 2026-12-14 | 05_extract | 42864796_14 -> 43290756 | Gave link 3 task 14 a per-task dependency (afterany:42864795_14) so it can't run beside link 2 task 14 on the same shards. Pulled fa69762 on Savio: GPU jobs now reset a stuck array throttle themselves on exit (rebalance_throttle in lib.sh). At 14:20 both arrays still pending on Priority |
 | 2026-12-15 | 05_extract | 42864795 done / 42864796 | Link 2 COMPLETED (task 14 ran 17:11-00:57). Link 3 tasks 0-4 COMPLETED, 14 running, rest pending on Priority (est. start 12:57). rebalance_throttle confirmed in logs (raised link 3 from 2 to 3). 47/64 shards done at 11:12 |
 | 2026-12-15 | 05_extract | 42864796 | 18:40: 50/64 shards. Link 3 tasks 0-4, 14 COMPLETED; 5 running; 6-13, 15 pending on ReqNodeNotAvail (A5000s all allocated or drained, Dec 17 maintenance reservation ahead), est. start Dec 16 19:55 |
+| 2026-12-16 | 05_extract | 42864796 / 42864797 | Links 3 and 4 COMPLETED except task 15 (shard 063), which FAILED both times ~14 min in, right after vLLM was ready: on an array's highest task `$SLURM_JOB_ID` is the master ID, so `budget_seconds` got one squeue line per queued task and `--stop-after` got ''. Fixed in 9f0b4ec (queries `<array>_<task>`). 63/64 shards done; shard 063 at 46,808 of 70,127 rows |
+| 2026-12-16 | 05_extract | 43385313_15 | resubmitted shard 063 alone (`--array=15`), ~23k rows, ~2 h, ~65 SU. Pending on Priority at 16:50; A5000 maintenance reservation starts Dec 17 09:00 |
 | 2026-12-10 | 04_pilot | 42863221 | FAILED in 4 min (~2 SU): CUDA OOM. Under the Transformers backend Qwen4's per-layer n-gram embedding is a single unsharded 38 GiB tensor, more than any Savio GPU (A40 48 GB can't hold it plus the model). **Qwen4 dropped until vLLM supports it natively** |
 | 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); user approved Dec 10. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
