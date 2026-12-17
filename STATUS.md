@@ -84,7 +84,7 @@ No SU reserve: the user dropped it on Dec 12.
 
 ## Next: finals week (Dec 14–18, 5 min a day)
 
-- [ ] Submit the full run:
+- [x] Submit the full run (extract Dec 10; embed and teacher Dec 16):
   ```bash
   bin/submit 05_extract --chain 4   # SUBMITTED Dec 10: 42864794-97
   bin/submit 07_teacher --chain 3
@@ -178,5 +178,6 @@ No SU reserve: the user dropped it on Dec 12.
 | 2026-12-15 | 05_extract | 42864796 | 18:40: 50/64 shards. Link 3 tasks 0-4, 14 COMPLETED; 5 running; 6-13, 15 pending on ReqNodeNotAvail (A5000s all allocated or drained, Dec 17 maintenance reservation ahead), est. start Dec 16 19:55 |
 | 2026-12-16 | 05_extract | 42864796 / 42864797 | Links 3 and 4 COMPLETED except task 15 (shard 063), which FAILED both times ~14 min in, right after vLLM was ready: on an array's highest task `$SLURM_JOB_ID` is the master ID, so `budget_seconds` got one squeue line per queued task and `--stop-after` got ''. Fixed in 9f0b4ec (queries `<array>_<task>`). 63/64 shards done; shard 063 at 46,808 of 70,127 rows |
 | 2026-12-16 | 05_extract | 43385313_15 | resubmitted shard 063 alone (`--array=15`), ~23k rows, ~2 h, ~65 SU. Pending on Priority at 16:50; A5000 maintenance reservation starts Dec 17 09:00 |
+| 2026-12-16 | 06_embed / 07_teacher | 43385463-64 / 43385465-67 | submitted (user approved): embed chain of 2 (8 A5000 tasks, 4 at a time, est. <=150 SU); teacher chain of 3 on a5000x2, first link afterany the shard-063 job (6-GPU cap), est. 300-900 SU. 43385313_15 started 16:55 on n0125 |
 | 2026-12-10 | 04_pilot | 42863221 | FAILED in 4 min (~2 SU): CUDA OOM. Under the Transformers backend Qwen4's per-layer n-gram embedding is a single unsharded 38 GiB tensor, more than any Savio GPU (A40 48 GB can't hold it plus the model). **Qwen4 dropped until vLLM supports it natively** |
 | 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); user approved Dec 10. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
