@@ -34,7 +34,7 @@ config.env              all settings; every script sources it. Defaults use ${VA
 config.local.env        git-ignored personal values (ACCOUNT, SEC_USER_AGENT), loaded first by
                         config.env. The repo is public: identifying values live only here
 bin/submit              the only way to submit jobs: adds account, partition, GPU flags, logs
-slurm/lib.sh            shared GPU-job helpers: start_vllm, stop_vllm, budget_seconds
+slurm/lib.sh            shared GPU-job helpers: start_vllm, stop_vllm, budget_seconds, start_watchdog
 slurm/NN_*.sbatch       one script per step
 src/riskdiff/
   paths.py              single source of truth for file locations under $RD_ROOT, and shard_of()

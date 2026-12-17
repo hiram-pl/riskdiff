@@ -137,6 +137,11 @@ No SU reserve: the user dropped it on Dec 12.
   (full re-parse confirmed every v1-ok filing unchanged). 91% of the 2,548 recovered filings are
   split by paragraph (`seg_method = paragraph`): plain-text filings have no bold headings.
 
+- Dec 17: added a **watchdog** to every GPU job (`start_watchdog` in slurm/lib.sh, started before the venv
+  on scratch is touched): if the job's processes use under 30 CPU-s in a 20-min window (a hung
+  node), it scancels its own array task, so a bad node costs ~20 min (~12-25 SU) instead of 8 h.
+  Tuned by `RD_WATCHDOG_MIN` / `RD_WATCHDOG_CPU`; tested on the login node with a mock scancel.
+
 ## Waiting on
 
 | Item | Asked | Answer |
