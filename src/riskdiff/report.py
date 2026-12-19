@@ -3,6 +3,8 @@
 Usage:
   python -m riskdiff.report --runs llm/rf-v1/pilot_a40 llm/rf-v1/pilot_a5000 --out pilot_report.md
   python -m riskdiff.report --parse-only
+  python -m riskdiff.report --runs llm/rf-v1 llm/rf-v1/teacher_<model> --out full_report.md  # full run
+A run directory holds part files directly (pilot, teacher) or shard_XXX/ subdirectories (full run).
 Paths in --runs are relative to $RD_ROOT unless absolute.
 """
 from __future__ import annotations
@@ -44,15 +46,44 @@ def parse_quality() -> tuple[str, int]:
     return "\n".join(lines), int(ok.n_rf.sum())
 
 
-def load_run(d: Path) -> tuple[pd.DataFrame, list[dict]]:
-    parts = list(d.glob("part_*.parquet"))
-    df = pd.concat([pd.read_parquet(p) for p in parts], ignore_index=True) if parts else pd.DataFrame()
-    stats = [json.loads(p.read_text()) for p in d.glob("stats_*.json")]
-    return df, stats
+# Columns the report needs: a full run has millions of rows, so skip raw text and alternatives.
+REPORT_COLS = ["rf_id", "ok", "error", "truncated", "prompt_tokens", "completion_tokens", "model",
+               "prompt_version", "prompt_hash", "category", "occurrence", "framing", "specificity",
+               "quantified", "topic", "entities"]
+
+
+def _part_time(p: Path) -> int:
+    """part_<time_ns>.parquet -> time_ns, so retries sort after the rows they replace."""
+    try:
+        return int(p.stem.split("_", 1)[1])
+    except (IndexError, ValueError):
+        return 0
+
+
+def load_run(d: Path) -> tuple[pd.DataFrame, list[dict], int]:
+    """One run directory: either part files directly (pilot, teacher) or shard_XXX/ subdirectories
+    (full run). Rows repeated by retries are deduplicated: keep the ok row, otherwise the latest.
+    Returns (rows, session stats, duplicate rows dropped)."""
+    parts = sorted(d.glob("part_*.parquet")) + sorted(d.glob("shard_*/part_*.parquet"))
+    frames = []
+    for p in parts:
+        t = pd.read_parquet(p, columns=REPORT_COLS)
+        t["_t"] = _part_time(p)
+        frames.append(t)
+    df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    dups = 0
+    if not df.empty:
+        n = len(df)
+        df = (df.sort_values(["ok", "_t"]).drop_duplicates("rf_id", keep="last")
+                .drop(columns="_t").reset_index(drop=True))
+        dups = n - len(df)
+    stats = [json.loads(p.read_text())
+             for p in sorted(d.glob("stats_*.json")) + sorted(d.glob("shard_*/stats_*.json"))]
+    return df, stats, dups
 
 
 def run_section(d: Path, total_rows: int) -> tuple[str, pd.DataFrame]:
-    df, stats = load_run(d)
+    df, stats, dups = load_run(d)
     if df.empty:
         return f"## {d.name}\n\nNo results yet.\n", df
     profile = (stats[0].get("gpu_profile") if stats else "") or "a40"
@@ -63,13 +94,15 @@ def run_section(d: Path, total_rows: int) -> tuple[str, pd.DataFrame]:
     su_per_1k = su_h / items_h * 1000 if items_h else float("nan")
     lines = [f"## {d.name}", "",
              f"- Model: {df.model.iloc[0]} | prompt {df.prompt_version.iloc[0]} ({df.prompt_hash.iloc[0]}) | GPU profile: {profile}",
-             f"- Rows: {len(df):,} | valid JSON + schema: {df.ok.mean():.2%} | truncated inputs: {df.truncated.mean():.1%}",
+             f"- Rows: {len(df):,} unique risk factors ({dups:,} duplicate rows from retries dropped)"
+             + (f" | {len(df) / total_rows:.1%} of the {total_rows:,} parsed" if total_rows else ""),
+             f"- Valid JSON + schema: {df.ok.mean():.2%} | truncated inputs: {df.truncated.mean():.1%}",
              f"- Tokens per item: {df.prompt_tokens.mean():.0f} in, {df.completion_tokens.mean():.0f} out",
              f"- Throughput: {items_h:,.0f} items per GPU-profile-hour ({wall/3600:.2f} h measured)",
              f"- Cost: {su_per_1k:.2f} SU per 1,000 risk factors at {su_h:.2f} SU/h",
              f"- **Projected full run ({total_rows:,} risk factors): {su_per_1k*total_rows/1000:,.0f} SU, "
              f"{total_rows/items_h:,.0f} GPU-profile-hours**" if total_rows else "- (parse not finished: no projection)",
-             "", "Errors:", "", "```", df.error.replace("", "none").value_counts().head(8).to_string(), "```", "",
+             "", "Errors:", "", "```", df.error.fillna("").replace("", "none").value_counts().head(8).to_string(), "```", "",
              "Category mix:", "", "```", df.category.value_counts(normalize=True).head(22).round(3).to_string(), "```", "",
              "Occurrence x framing:", "", "```",
              pd.crosstab(df.occurrence, df.framing, normalize=True).round(3).to_string(), "```", ""]

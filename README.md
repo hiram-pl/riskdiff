@@ -96,6 +96,15 @@ source config.env && source $RD_VENV/bin/activate && python -m riskdiff.status
 If a chain runs out before the step is done, or a node dies, just resubmit the same step (with
 `--chain` again if a lot is left).
 
+Once extract (and teacher) are done, write the full-run label report (~5 SU on savio3_htc):
+
+```bash
+bin/submit 08_report   # -> $RD_ROOT/reports/full_report_<run>.md
+```
+
+It shows coverage, valid rate, errors, category mix, tokens per item and teacher agreement.
+Read it before trusting the labels.
+
 ## 5. Copy results off scratch (before you leave for break)
 
 Scratch is not backed up, and Savio now enforces soft quotas there. Copy the outputs (not `raw/`)
