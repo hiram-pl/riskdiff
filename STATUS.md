@@ -1,7 +1,7 @@
 # RiskDiff status
 
-Last updated: 2026-12-17
-Budget: ~35,590 SU left (164,406 of 200,000 used, Dec 17 08:50; the class shares the pool). Main run projected at ~12,100 SU (pilot).
+Last updated: 2026-12-19
+Budget: ~34,980 SU left (165,022 of 200,000 used, Dec 19 09:49; the class shares the pool). Main run projected at ~12,100 SU (pilot).
 No SU reserve: the user dropped it on Dec 12.
 
 ## Done
@@ -90,7 +90,9 @@ No SU reserve: the user dropped it on Dec 12.
   bin/submit 07_teacher --chain 3
   bin/submit 06_embed   --chain 2
   ```
-- [ ] Once a day, run `python -m riskdiff.status`. Resubmit any step that stopped; finished work is skipped.
+- [x] Once a day, run `python -m riskdiff.status`. Resubmit any step that stopped; finished work is skipped.
+- [x] **Compute phase finished Dec 19:** extract 64/64 shards, embeddings 64/64, teacher 49,980/49,980 rows (100% valid)
+- [ ] Full-run label report (`riskdiff.report --runs llm/rf-v1 llm/teacher_qwen3.8-27b-fp8`) as a small CPU job
 
 ## Next: after finals (Dec 19+)
 
@@ -190,5 +192,8 @@ No SU reserve: the user dropped it on Dec 12.
 | 2026-12-17 | 05_extract | 43409754_15 | resubmitted shard 063 with `RD_EXCLUDE_NODES=n0120.savio4,n0125.savio4` (full names needed). Same exclusion added to queued embed 43385463_7 / 43385464 and teacher 43385465-67; teacher link 1 now afterany:43409754 (6-GPU cap). Embed link 2 redoes tasks 0-2 (~90 SU) |
 | 2026-12-17 | 05_extract / 06_embed / 07_teacher | 43409754_15, 43385463_7, 43385464_*, 43385465 | n0122 also hangs on scratch: watchdog v1 cancelled embed 63_7 and 64_0 at 20 min, but extract 43409754_15 (1.5 h) and embed 64_1 (1.1 h) hung with the watchdog stuck too; cancelled by hand (~75 SU). Embed 64_2-7 FAILED in seconds on n0141 (NHC drained it: /global/scratch not mounted), so the embed chain is used up. Teacher link 1 started on n0122 when extract was cancelled; cancelled after 16 s |
 | 2026-12-17 | 05_extract / 06_embed | 43434897_15 / 43434898-99 | resubmitted with `RD_EXCLUDE_NODES=n0120.savio4,n0122.savio4,n0125.savio4,n0141.savio4`: shard 063 (~65 SU) and embed tasks 0,1,2,7 chain of 2 (32 shards, ~120 SU). Teacher 43385466 now afterany:43434897, 43385467 after it, same exclusions. Watchdog v2 picked up at start |
+| 2026-12-18 | 05_extract | 43434897_15 | COMPLETED in 1 h 27 min on n0128: shard 063 done, **64/64 shards** |
+| 2026-12-18 | 06_embed | 43434898_0,1,2,7 | COMPLETED (~1.6 h each): **64/64 embedding shards**; link 2 (43434899) cancelled itself, nothing left |
+| 2026-12-19 | 07_teacher | 43385466 / 43385467 | COMPLETED (7 h 47 min + 1 h 34 min on n0128): 49,980/49,980 rows, 100% valid, ~5,500 items/h, Qwen3.8-27B-FP8. ~350 SU |
 | 2026-12-10 | 04_pilot | 42863221 | FAILED in 4 min (~2 SU): CUDA OOM. Under the Transformers backend Qwen4's per-layer n-gram embedding is a single unsharded 38 GiB tensor, more than any Savio GPU (A40 48 GB can't hold it plus the model). **Qwen4 dropped until vLLM supports it natively** |
 | 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); user approved Dec 10. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
