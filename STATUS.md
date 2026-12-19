@@ -138,9 +138,11 @@ No SU reserve: the user dropped it on Dec 12.
   split by paragraph (`seg_method = paragraph`): plain-text filings have no bold headings.
 
 - Dec 17: added a **watchdog** to every GPU job (`start_watchdog` in slurm/lib.sh, started before the venv
-  on scratch is touched): if the job's processes use under 30 CPU-s in a 20-min window (a hung
-  node), it scancels its own array task, so a bad node costs ~20 min (~12-25 SU) instead of 8 h.
-  Tuned by `RD_WATCHDOG_MIN` / `RD_WATCHDOG_CPU`; tested on the login node with a mock scancel.
+  on scratch is touched): if the job uses under 30 CPU-s in a 20-min window (a hung node), it
+  scancels its own array task, so a bad node costs ~20 min (~12-25 SU) instead of 8 h. v1 fired
+  twice on n0122 but hung itself on 2 other jobs there; v2 reads the job's cgroup v2 `cpu.stat`
+  with bash builtins and runs only /usr/bin commands. Tested in real htc jobs: idle job cancelled
+  after 1 min, busy job untouched. Tuned by `RD_WATCHDOG_MIN` / `RD_WATCHDOG_CPU`.
 
 ## Waiting on
 
@@ -186,5 +188,7 @@ No SU reserve: the user dropped it on Dec 12.
 | 2026-12-16 | 06_embed / 07_teacher | 43385463-64 / 43385465-67 | submitted (user approved): embed chain of 2 (8 A5000 tasks, 4 at a time, est. <=150 SU); teacher chain of 3 on a5000x2, first link afterany the shard-063 job (6-GPU cap), est. 300-900 SU. 43385313_15 started 16:55 on n0125 |
 | 2026-12-17 | 05_extract / 06_embed | 43385313_15, 43385463_0-2 | TIMEOUT at 8 h with 0 s CPU: all four ran on n0120/n0125 and hung on scratch I/O before doing any work (extract stopped before `shards:`, embed before loading the model). Same steps worked elsewhere. ~750 SU lost. Embed tasks 3-6 COMPLETED in ~1.6 h each (8 shards per task, ~12 min each): 32/64 embedding shards done |
 | 2026-12-17 | 05_extract | 43409754_15 | resubmitted shard 063 with `RD_EXCLUDE_NODES=n0120.savio4,n0125.savio4` (full names needed). Same exclusion added to queued embed 43385463_7 / 43385464 and teacher 43385465-67; teacher link 1 now afterany:43409754 (6-GPU cap). Embed link 2 redoes tasks 0-2 (~90 SU) |
+| 2026-12-17 | 05_extract / 06_embed / 07_teacher | 43409754_15, 43385463_7, 43385464_*, 43385465 | n0122 also hangs on scratch: watchdog v1 cancelled embed 63_7 and 64_0 at 20 min, but extract 43409754_15 (1.5 h) and embed 64_1 (1.1 h) hung with the watchdog stuck too; cancelled by hand (~75 SU). Embed 64_2-7 FAILED in seconds on n0141 (NHC drained it: /global/scratch not mounted), so the embed chain is used up. Teacher link 1 started on n0122 when extract was cancelled; cancelled after 16 s |
+| 2026-12-17 | 05_extract / 06_embed | 43434897_15 / 43434898-99 | resubmitted with `RD_EXCLUDE_NODES=n0120.savio4,n0122.savio4,n0125.savio4,n0141.savio4`: shard 063 (~65 SU) and embed tasks 0,1,2,7 chain of 2 (32 shards, ~120 SU). Teacher 43385466 now afterany:43434897, 43385467 after it, same exclusions. Watchdog v2 picked up at start |
 | 2026-12-10 | 04_pilot | 42863221 | FAILED in 4 min (~2 SU): CUDA OOM. Under the Transformers backend Qwen4's per-layer n-gram embedding is a single unsharded 38 GiB tensor, more than any Savio GPU (A40 48 GB can't hold it plus the model). **Qwen4 dropped until vLLM supports it natively** |
 | 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); user approved Dec 10. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |

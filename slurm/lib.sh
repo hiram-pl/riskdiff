@@ -5,17 +5,40 @@ REPO="${SLURM_SUBMIT_DIR:?run through bin/submit from the repo root}"
 # shellcheck disable=SC1091
 source "$REPO/config.env"
 
-# Total CPU ticks of the live process tree under pid $1 (excluding the subtree at pid $2),
-# counting each process's reaped children too, so a finished child doesn't read as a drop.
-# Reads only /proc: safe on a node whose scratch mount hangs.
-job_cpu_ticks() {
-  local f line rest
+# Watchdog. A node whose scratch mount hangs leaves every process in uninterruptible I/O with
+# zero CPU until the time limit (Dec 16: 4 jobs on n0120/n0125, 8 h each, ~750 SU). Healthy GPU
+# jobs always burn CPU (model load, compile, tokenizing, vLLM scheduler). If this job gains less
+# than RD_WATCHDOG_CPU CPU-seconds in an RD_WATCHDOG_MIN-minute window, cancel it; the next chain
+# link or a resubmit redoes the work.
+# On a stuck node the watchdog itself must not touch shared filesystems (Dec 17, n0122: v1 hung
+# twice, likely on a $PATH lookup through /global/home or /global/software, or a /proc read of a
+# stuck process). So: bash builtins plus absolute /usr/bin commands only, and the CPU total comes
+# from the job's cgroup (one kernel file; counts every process the job ever ran).
+
+# Microseconds of CPU used by the whole job so far (cgroup v2 cpu.stat), or empty if unavailable.
+job_cpu_usec() {
+  local line dir="" k v
+  while IFS= read -r line; do
+    [[ "$line" == 0::*job_* ]] || continue
+    dir="${line#0::}"; dir="/sys/fs/cgroup${dir%%/step_*}"; break
+  done < /proc/self/cgroup
+  [[ -n "$dir" && -r "$dir/cpu.stat" ]] || return 0
+  while read -r k v; do
+    [[ "$k" == usage_usec ]] && { echo "$v"; return 0; }
+  done < "$dir/cpu.stat"
+}
+
+# Fallback: CPU (usec) of the live process tree under pid $1 excluding the subtree at pid $2,
+# with each process's reaped children. Reads every /proc/<pid>/stat, so less safe than cgroup.
+job_tree_usec() {
+  local f line rest tck
   local -a a
+  tck=$(/usr/bin/getconf CLK_TCK 2>/dev/null || echo 100)
   for f in /proc/[0-9]*/stat; do
     { read -r line < "$f"; } 2>/dev/null || continue   # process may have exited
     rest=${line##*) }; read -r -a a <<< "$rest"
     f=${f#/proc/}; echo "${f%/stat} ${a[1]} $(( a[11] + a[12] + a[13] + a[14] ))"
-  done | awk -v root="$1" -v skip="$2" '
+  done | /usr/bin/awk -v root="$1" -v skip="$2" -v tck="$tck" '
     { par[$1] = $2; t[$1] = $3 }
     END {
       for (p in par) {
@@ -23,32 +46,31 @@ job_cpu_ticks() {
         while (q != root && q != skip && (q in par) && q > 1 && n++ < 100) q = par[q]
         if (q == root) s += t[p]
       }
-      print s + 0
+      printf "%d\n", s * 1000000 / tck
     }'
 }
 
-# Watchdog. A node whose scratch mount hangs leaves every process in uninterruptible I/O with
-# zero CPU until the time limit (Dec 16: 4 jobs on n0120/n0125, 8 h each, ~750 SU). Healthy GPU
-# jobs always burn CPU (model load, compile, tokenizing, vLLM scheduler). If this job gains less
-# than RD_WATCHDOG_CPU CPU-seconds in an RD_WATCHDOG_MIN-minute window, cancel it; the next chain
-# link or a resubmit redoes the work. Uses only /proc and scancel, nothing on scratch.
 start_watchdog() {
   local win="${RD_WATCHDOG_MIN:-20}" need="${RD_WATCHDOG_CPU:-30}"
   (( win > 0 )) || return 0
-  local root=$$ id="${SLURM_JOB_ID:-}" tck
+  local root=$$ id="${SLURM_JOB_ID:-}" mode=cgroup
   [[ -n "$id" ]] || return 0
   # never $SLURM_JOB_ID alone: on an array's highest task it is the master ID (whole array)
   [[ -n "${SLURM_ARRAY_JOB_ID:-}" ]] && id="${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
-  tck=$(getconf CLK_TCK 2>/dev/null || echo 100)
+  [[ -n "$(job_cpu_usec)" ]] || mode=proc
+  echo "watchdog: on ($mode), cancels $id if under ${need} CPU-s in any ${win} min"
   (
     set +e
-    me=$BASHPID; last=$(job_cpu_ticks "$root" "$me")
-    while sleep $(( win * 60 )); do
+    PATH=/usr/bin:/bin
+    me=$BASHPID
+    cpu() { if [[ $mode == cgroup ]]; then job_cpu_usec; else job_tree_usec "$root" "$me"; fi; }
+    last=$(cpu)
+    while /usr/bin/sleep $(( win * 60 )); do
       kill -0 "$root" 2>/dev/null || exit 0
-      now=$(job_cpu_ticks "$root" "$me"); gain=$(( now - last )); last=$now
-      if (( gain >= 0 && gain < need * tck )); then
-        scancel "$id"
-        echo "watchdog: $(( gain / tck )) CPU-s in $win min on $(hostname -s): cancelled $id" \
+      now=$(cpu); gain=$(( ${now:-0} - ${last:-0} )); last=$now
+      if (( gain >= 0 && gain < need * 1000000 )); then
+        /usr/bin/scancel "$id"
+        echo "watchdog: $(( gain / 1000000 )) CPU-s in $win min on ${HOSTNAME%%.*}: cancelled $id" \
              "(likely hung I/O on this node; add it to RD_EXCLUDE_NODES)" >&2
         exit 0
       fi
