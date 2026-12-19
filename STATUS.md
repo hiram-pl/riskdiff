@@ -92,7 +92,12 @@ No SU reserve: the user dropped it on Dec 12.
   ```
 - [x] Once a day, run `python -m riskdiff.status`. Resubmit any step that stopped; finished work is skipped.
 - [x] **Compute phase finished Dec 19:** extract 64/64 shards, embeddings 64/64, teacher 49,980/49,980 rows (100% valid)
-- [ ] Full-run label report (`riskdiff.report --runs llm/rf-v1 llm/teacher_qwen3.8-27b-fp8`) as a small CPU job
+- [x] Full-run label report (`bin/submit 08_report`, Dec 19): `reports/full_report_rf-v1.md`. 4,402,827 labeled,
+  100.00% valid, 0 errors, 77 out tokens, `other` 0.7%, actual cost 9,863 SU. Teacher agreement: category
+  85.4%, occurrence 87.1%, framing 82.1%, specificity within 1 96.9%. Biggest gap: framing `mixed` for
+  occurrence `none` 14.1% (main) vs 3.4% (teacher). The 34,503 parsed non-preamble rows without labels are
+  most likely ones extract.py skips on purpose (body <50 chars and heading <30): 20,948 have empty
+  bodies. Not confirmed row by row (the check timed out on the login node); redo it in DuckDB on the laptop
 
 ## Next: after finals (Dec 19+)
 
@@ -195,5 +200,6 @@ No SU reserve: the user dropped it on Dec 12.
 | 2026-12-18 | 05_extract | 43434897_15 | COMPLETED in 1 h 27 min on n0128: shard 063 done, **64/64 shards** |
 | 2026-12-18 | 06_embed | 43434898_0,1,2,7 | COMPLETED (~1.6 h each): **64/64 embedding shards**; link 2 (43434899) cancelled itself, nothing left |
 | 2026-12-19 | 07_teacher | 43385466 / 43385467 | COMPLETED (7 h 47 min + 1 h 34 min on n0128): 49,980/49,980 rows, 100% valid, ~5,500 items/h, Qwen3.8-27B-FP8. ~350 SU |
+| 2026-12-19 | 08_report | 43535568 | COMPLETED in 3 min on savio3_htc (~0.5 SU): full-run report written. New step; report.py now reads shard_*/ runs and dedups retries |
 | 2026-12-10 | 04_pilot | 42863221 | FAILED in 4 min (~2 SU): CUDA OOM. Under the Transformers backend Qwen4's per-layer n-gram embedding is a single unsharded 38 GiB tensor, more than any Savio GPU (A40 48 GB can't hold it plus the model). **Qwen4 dropped until vLLM supports it natively** |
 | 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); user approved Dec 10. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
