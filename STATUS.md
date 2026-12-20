@@ -1,6 +1,6 @@
 # RiskDiff status
 
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 Budget: ~34,980 SU left (165,022 of 200,000 used, Dec 19 09:49; the class shares the pool). Main run projected at ~12,100 SU (pilot).
 No SU reserve: the user dropped it on Dec 12.
 
@@ -108,6 +108,13 @@ No SU reserve: the user dropped it on Dec 12.
 - [ ] Tar `raw/` on scratch to stay under the 1-million-file quota.
 - [ ] Start the work phase, week 1: load the data into DuckDB, hand-label 600 risk factors,
   and evaluate the labels.
+  - [x] Hand-label tooling built Dec 20 (README section 6): `handlabel sample` draws 600 from the
+    teacher sample (so main run and teacher are both scored), `export` writes a blind task file,
+    `tools/label.html` is the offline labeling page, `score` reports agreement with 95% CIs, kappa,
+    confusions and agreement by era. Tested, including the page in headless Chrome
+  - [ ] Draw the sample and export the tasks (after the copy to the laptop)
+  - [ ] Label the 600 (roughly 6-10 h at 1-1.5 min each)
+  - [ ] Score, then decide whether the labels are good enough for H1-H4
 
 ## Decisions
 
