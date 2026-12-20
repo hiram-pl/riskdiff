@@ -101,7 +101,7 @@ No SU reserve: the user dropped it on Dec 12.
 
 ## Next: after finals (Dec 19+)
 
-- [ ] Copy results to your laptop (~11 GB, into the repo's git-ignored `data/`, via `savio-dtn` in ~/.ssh/config):
+- [x] Copy results to your laptop (done Dec 20: 2,655 files, 11.1 GB in the repo's git-ignored `data/`; verified in sync):
   ```bash
   rsync -av --exclude raw YOU@dtn.brc.berkeley.edu:/global/scratch/users/YOU/riskdiff/ ./riskdiff-data/
   ```
@@ -112,7 +112,8 @@ No SU reserve: the user dropped it on Dec 12.
     teacher sample (so main run and teacher are both scored), `export` writes a blind task file,
     `tools/label.html` is the offline labeling page, `score` reports agreement with 95% CIs, kappa,
     confusions and agreement by era. Tested, including the page in headless Chrome
-  - [ ] Draw the sample and export the tasks (after the copy to the laptop)
+  - [x] Drew the sample (600: 28-29 per year, 2006-2026, all inside the teacher sample) and exported
+    `data/handlabel/tasks_handlabel.json` (Dec 20). Local venv: `.venv` (pandas 3.1, pyarrow 26, duckdb 2.0)
   - [ ] Label the 600 (roughly 6-10 h at 1-1.5 min each)
   - [ ] Score, then decide whether the labels are good enough for H1-H4
 
