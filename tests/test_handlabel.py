@@ -47,6 +47,10 @@ def main() -> None:
         s = pd.read_parquet(root / "samples" / "handlabel.parquet")
         assert len(s) == 60 and s.year.value_counts().eq(3).all(), out
         assert set(s.rf_id) <= set(teacher.rf_id)
+        # n not divisible by the number of years: still exactly n, at most one apart per year
+        run("sample", "--n", "65", "--name", "odd", root=root)
+        odd = pd.read_parquet(root / "samples" / "odd.parquet")
+        assert len(odd) == 65 and set(odd.year.value_counts()) == {3, 4}, odd.year.value_counts()
         # refuses to overwrite a sample that labels may refer to
         env = {**os.environ, "RD_ROOT": str(root), "PYTHONPATH": str(SRC)}
         r = subprocess.run([sys.executable, "-m", "riskdiff.handlabel", "sample"], env=env, capture_output=True, text=True)

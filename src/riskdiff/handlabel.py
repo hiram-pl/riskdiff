@@ -35,13 +35,21 @@ def cmd_sample(a: argparse.Namespace) -> None:
     if dest.exists() and not a.force:
         raise SystemExit(f"{dest} exists; labels may already refer to it. Use --force to redraw.")
     src = pd.read_parquet(paths.samples_dir() / f"{a.source}.parquet")
-    per_year = max(1, a.n // src.year.nunique())
-    out = (src.sample(frac=1, random_state=a.seed).groupby("year").head(per_year)
+    years = sorted(src.year.unique())
+    per_year = max(1, a.n // len(years))
+    # the remainder goes to randomly chosen years, one extra each, so exactly n are drawn
+    extra = set(pd.Series(years).sample(n=max(0, a.n - per_year * len(years)), random_state=a.seed))
+    quota = {y: per_year + (y in extra) for y in years}
+    shuffled = src.sample(frac=1, random_state=a.seed)
+    rank = shuffled.groupby("year").cumcount()
+    out = (shuffled[rank < shuffled.year.map(quota)]
               .sort_values(["year", "rf_id"]).reset_index(drop=True))
     tmp = dest.with_suffix(".tmp")
     out.to_parquet(tmp, index=False)
     tmp.rename(dest)
-    print(f"wrote {len(out):,} rows ({per_year}/year, {out.year.nunique()} years) from {a.source} to {dest}", flush=True)
+    lo, hi = min(quota.values()), max(quota.values())
+    print(f"wrote {len(out):,} rows ({lo}{'-' + str(hi) if hi > lo else ''}/year, {out.year.nunique()} years) "
+          f"from {a.source} to {dest}", flush=True)
 
 
 def cmd_export(a: argparse.Namespace) -> None:
