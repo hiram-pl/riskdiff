@@ -8,9 +8,10 @@ RiskDiff turns the Item 1A (Risk Factors) section of every 10-K filed since 2006
 per risk factor. Each row is labeled by an open-weight LLM, embedded, and later linked to the
 prior year's version of the same risk factor.
 
-This repo covers only the **compute phase**, which runs as Slurm jobs on UC Berkeley's Savio
-cluster. The **work phase** happens later on a laptop and is not built yet: evals, year-over-year
-matching, a dbt project, a Dagster daily pipeline, research and a diff app.
+This repo mostly covers the **compute phase**, which runs as Slurm jobs on UC Berkeley's Savio
+cluster (finished Dec 19). The **work phase** runs on a laptop against a copy of the outputs. Built
+so far: hand labeling (`handlabel.py`, `tools/label.html`). Not built yet: year-over-year matching,
+a dbt project, a Dagster daily pipeline, research and a diff app.
 
 Pipeline: `manifest -> download -> parse -> pilot -> extract (+ teacher, embed)`.
 The user-facing runbook is `README.md`.
@@ -48,7 +49,9 @@ src/riskdiff/
   report.py             parse quality, label validity, throughput, projected SU cost
   status.py             one-screen progress check across all stages
   smoke_llm.py          3-request structured-output check against a running server
-tests/                  parser fixtures, mock vLLM server, end-to-end script
+  handlabel.py          work phase: hand-label sample, blind task export, scoring vs LLM labels
+tools/label.html        offline labeling page (loads the task JSON, exports labels JSON)
+tests/                  parser fixtures, mock vLLM server, end-to-end script, report/handlabel tests
 ```
 
 ## Commands
@@ -59,6 +62,9 @@ There is no GPU and no Savio access locally. Everything below runs on a CPU box.
 pip install pandas pyarrow lxml requests openai aiohttp
 python tests/test_parse.py          # parser vs 7 synthetic 10-K layouts
 bash tests/e2e_local.sh             # fake EDGAR zip -> parse -> mock vLLM -> report -> status
+python tests/test_report.py         # report on a sharded run with retry duplicates
+python tests/test_handlabel.py      # handlabel sample -> export -> score
+python tests/test_label_page.py     # tools/label.html in headless Chrome (skips without Chrome)
 PYTHONPATH=src python -m riskdiff.parse_item1a --file some_10k.html.gz   # debug one filing
 ```
 

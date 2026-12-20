@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RiskDiff hand labels</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  :root { --fg:#1d1d1f; --muted:#6e6e73; --line:#d9d9de; --bg:#fafafa; --acc:#2456c7; --sel:#e6edfb; --warn:#a33; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, system-ui, sans-serif; color:var(--fg); background:var(--bg); }
+  header { display:flex; gap:12px; align-items:center; padding:10px 18px; border-bottom:1px solid var(--line); background:#fff; position:sticky; top:0; z-index:2; }
+  header .grow { flex:1; }
+  .muted { color:var(--muted); }
+  button { font:inherit; padding:5px 10px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button.on { background:var(--sel); border-color:var(--acc); }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 430px; gap:18px; padding:18px; max-width:1500px; margin:auto; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  #meta { font-size:13px; margin-bottom:8px; }
+  #heading { font-weight:600; margin:0 0 10px; }
+  #body { white-space:pre-wrap; max-height:calc(100vh - 210px); overflow:auto; }
+  .field { border:1px solid transparent; border-radius:8px; padding:8px; margin-bottom:6px; }
+  .field.cur { border-color:var(--acc); background:#f5f8ff; }
+  .field h3 { margin:0 0 6px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .opts { display:flex; flex-wrap:wrap; gap:5px; }
+  .opts button { font-size:13px; padding:3px 7px; }
+  .opts button kbd { color:var(--muted); margin-right:4px; font:12px ui-monospace, monospace; }
+  .cats button { width:calc(50% - 3px); text-align:left; }
+  #desc { font-size:12.5px; min-height:2.6em; margin:4px 0 8px; }
+  #note { width:100%; font:inherit; padding:5px 7px; border:1px solid var(--line); border-radius:6px; }
+  .row { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  #status { font-size:13px; }
+  .warn { color:var(--warn); }
+  #empty { max-width:640px; margin:60px auto; }
+  details { font-size:13px; margin-top:10px; }
+  details pre { white-space:pre-wrap; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>RiskDiff hand labels</strong>
+  <span id="prog" class="muted"></span>
+  <span class="grow"></span>
+  <button id="prevBtn" title="Previous (←)">←</button>
+  <button id="nextBtn" title="Next (→)">→</button>
+  <button id="todoBtn">Next unlabeled</button>
+  <label><button id="loadBtn">Load tasks…</button><input id="tasksFile" type="file" accept=".json" hidden></label>
+  <label><button id="importBtn">Import labels…</button><input id="labelsFile" type="file" accept=".json" hidden></label>
+  <button id="exportBtn">Export labels</button>
+</header>
+
+<div id="empty" class="card">
+  <h2>Load a task file</h2>
+  <p>Run <code>python -m riskdiff.handlabel export</code>, then load <code>$RD_ROOT/handlabel/tasks_handlabel.json</code>.</p>
+  <p class="muted">Progress is saved in this browser as you go. Use <b>Export labels</b> to save a JSON file for
+  <code>handlabel score</code>; export now and then as a backup. Model labels are never shown here, so labeling stays blind.</p>
+  <p class="muted">Keys: the highlighted field takes the keys shown on its buttons and then moves on.
+  <kbd>Enter</kbd> saves and goes to the next item, <kbd>Backspace</kbd> goes back one field,
+  <kbd>←</kbd>/<kbd>→</kbd> move between items.</p>
+</div>
+
+<main id="app" hidden>
+  <section class="card">
+    <div id="meta" class="muted"></div>
+    <p id="heading"></p>
+    <div id="body"></div>
+  </section>
+  <aside class="card">
+    <div class="field" data-f="category"><h3>Category</h3><div class="opts cats" id="o-category"></div><div id="desc" class="muted"></div></div>
+    <div class="field" data-f="occurrence"><h3>Occurrence</h3><div class="opts" id="o-occurrence"></div></div>
+    <div class="field" data-f="framing"><h3>Framing</h3><div class="opts" id="o-framing"></div></div>
+    <div class="field" data-f="specificity"><h3>Specificity (1 boilerplate … 5 company-specific)</h3><div class="opts" id="o-specificity"></div></div>
+    <div class="field" data-f="quantified"><h3>Quantified (company-specific numbers)</h3><div class="opts" id="o-quantified"></div></div>
+    <input id="note" placeholder="Note (optional; say why when you skip)">
+    <div class="row">
+      <button id="saveBtn"><b>Save &amp; next</b> (Enter)</button>
+      <button id="skipBtn" title="Bad parse, not a risk factor, or unreadable">Skip as unusable</button>
+      <button id="clearBtn">Clear</button>
+    </div>
+    <div class="row"><span id="status"></span></div>
+    <details><summary>Full labeling guide (the model's instructions)</summary><pre id="guide"></pre></details>
+  </aside>
+</main>
+
+<script>
+"use strict";
+const FIELDS = ["category", "occurrence", "framing", "specificity", "quantified"];
+const CAT_KEYS = "abcdefghijklmnopqrstuvwxyz".split("");
+let T = null, labels = {}, idx = 0, cur = {}, fi = 0, storeKey = "";
+const $ = id => document.getElementById(id);
+
+function opts(field) {
+  if (field === "category") return Object.keys(T.categories).map((k, i) => [k, CAT_KEYS[i], k]);
+  if (field === "occurrence") return Object.keys(T.occurrence).map((k, i) => [k, String(i + 1), k]);
+  if (field === "framing") return Object.keys(T.framing).map((k, i) => [k, String(i + 1), k]);
+  if (field === "specificity") return [1, 2, 3, 4, 5].map(v => [v, String(v), String(v)]);
+  return [[true, "y", "yes"], [false, "n", "no"]];
+}
+function descOf(field, v) {
+  const d = field === "category" ? T.categories : field === "occurrence" ? T.occurrence : field === "framing" ? T.framing : null;
+  return d && v in d ? d[v] : "";
+}
+function build() {
+  for (const f of FIELDS) {
+    const box = $("o-" + f); box.textContent = "";
+    for (const [val, key, text] of opts(f)) {
+      const b = document.createElement("button");
+      const k = document.createElement("kbd"); k.textContent = key; b.append(k, document.createTextNode(text));
+      b.title = descOf(f, val);
+      b.onclick = () => choose(f, val);
+      b.onmouseenter = () => { if (f === "category") $("desc").textContent = descOf(f, val); };
+      b.dataset.v = String(val);
+      box.append(b);
+    }
+  }
+  $("guide").textContent = T.guide || "";
+}
+function save() { localStorage.setItem(storeKey, JSON.stringify(labels)); }
+function done(l) { return l && (l.category === "skip" || FIELDS.every(f => l[f] !== undefined && l[f] !== null)); }
+function nLabeled() { return T.items.filter(it => done(labels[it.rf_id])).length; }
+
+function show(i) {
+  idx = Math.max(0, Math.min(T.items.length - 1, i));
+  const it = T.items[idx];
+  cur = Object.assign({}, labels[it.rf_id] || {});
+  $("meta").textContent = `${idx + 1} / ${T.items.length} · ${it.year} · ${it.rf_id}` + (it.section ? ` · section: ${it.section}` : "");
+  $("heading").textContent = it.heading || "(no heading)";
+  $("body").textContent = it.body;
+  $("body").scrollTop = 0;
+  $("note").value = cur.note || "";
+  $("note").blur();   // keys go to the fields again after typing a note
+  fi = Math.max(0, FIELDS.findIndex(f => cur[f] === undefined));
+  // a finished item opens on the first field, so keys edit it; Enter saves the change
+  render();
+}
+function render() {
+  for (const f of FIELDS) {
+    for (const b of $("o-" + f).children) b.classList.toggle("on", cur[f] !== undefined && String(cur[f]) === b.dataset.v);
+  }
+  document.querySelectorAll(".field").forEach((el, i) => el.classList.toggle("cur", i === fi));
+  $("desc").textContent = cur.category && cur.category !== "skip" ? descOf("category", cur.category) : "";
+  const n = nLabeled();
+  $("prog").textContent = `${n} of ${T.items.length} labeled`;
+  const l = labels[T.items[idx].rf_id];
+  $("status").textContent = cur.category === "skip" ? "Skipped as unusable." : done(l) ? "Saved." : "Not saved yet.";
+  $("status").className = done(l) ? "muted" : "warn";
+}
+function choose(f, v) {
+  if (cur.category === "skip") delete cur.category;
+  cur[f] = v;
+  const next = FIELDS.findIndex(g => cur[g] === undefined);
+  fi = next === -1 ? FIELDS.length : next;
+  render();
+}
+function commit() {
+  const it = T.items[idx];
+  cur.note = $("note").value.trim();
+  if (!done(cur)) { $("status").textContent = "Fill every field first (or skip)."; $("status").className = "warn"; return false; }
+  labels[it.rf_id] = Object.assign({}, cur, { rf_id: it.rf_id, labeled_at: new Date().toISOString() });
+  save(); return true;
+}
+function nextTodo() {
+  for (let k = 1; k <= T.items.length; k++) {
+    const j = (idx + k) % T.items.length;
+    if (!done(labels[T.items[j].rf_id])) return show(j);
+  }
+  $("status").textContent = "All items are labeled. Export your labels.";
+}
+
+document.addEventListener("keydown", e => {
+  if (!T || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (document.activeElement === $("note")) { if (e.key === "Enter") { e.preventDefault(); if (commit()) nextTodo(); } return; }
+  if (e.key === "Enter") { e.preventDefault(); if (commit()) nextTodo(); return; }
+  if (e.key === "ArrowLeft") return show(idx - 1);
+  if (e.key === "ArrowRight") return show(idx + 1);
+  if (e.key === "Backspace") { e.preventDefault(); fi = Math.max(0, fi - 1); return render(); }
+  const f = FIELDS[fi];
+  if (f) {
+    const hit = opts(f).find(([, key]) => key === e.key.toLowerCase());
+    if (hit) { e.preventDefault(); return choose(f, hit[0]); }
+  }
+});
+
+$("saveBtn").onclick = () => { if (commit()) nextTodo(); };
+$("skipBtn").onclick = () => {
+  cur = { category: "skip" }; cur.note = $("note").value.trim();
+  if (!cur.note) { $("status").textContent = "Add a short note saying why, then press Skip again."; $("status").className = "warn"; $("note").focus(); return; }
+  commit(); nextTodo();
+};
+$("clearBtn").onclick = () => { cur = {}; fi = 0; $("note").value = ""; delete labels[T.items[idx].rf_id]; save(); render(); };
+$("prevBtn").onclick = () => show(idx - 1);
+$("nextBtn").onclick = () => show(idx + 1);
+$("todoBtn").onclick = nextTodo;
+$("loadBtn").onclick = () => $("tasksFile").click();
+$("importBtn").onclick = () => { if (!T) return alert("Load the task file first."); $("labelsFile").click(); };
+
+$("tasksFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    T = JSON.parse(await f.text());
+    if (!Array.isArray(T.items) || !T.categories) throw new Error("not a task file");
+  } catch (err) { T = null; return alert("Could not read the task file: " + err.message); }
+  storeKey = `riskdiff-labels:${T.sample}:${T.prompt_hash}`;
+  labels = JSON.parse(localStorage.getItem(storeKey) || "{}");
+  build();
+  $("empty").hidden = true; $("app").hidden = false;
+  document.title = `RiskDiff hand labels · ${T.sample}`;
+  idx = 0; const first = T.items.findIndex(it => !done(labels[it.rf_id]));
+  show(first === -1 ? 0 : first);
+};
+$("labelsFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    const arr = Array.isArray(d) ? d : d.labels;
+    const ids = new Set(T.items.map(it => it.rf_id));
+    let n = 0;
+    for (const l of arr) if (ids.has(l.rf_id)) { labels[l.rf_id] = l; n++; }
+    save(); show(idx); alert(`Imported ${n} labels.`);
+  } catch (err) { alert("Could not read labels: " + err.message); }
+  e.target.value = "";
+};
+$("exportBtn").onclick = () => {
+  if (!T) return;
+  const out = { sample: T.sample, prompt_version: T.prompt_version, prompt_hash: T.prompt_hash,
+                exported_at: new Date().toISOString(),
+                labels: T.items.map(it => labels[it.rf_id]).filter(done) };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
+  a.download = `handlabels_${T.sample}_${out.labels.length}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>

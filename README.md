@@ -118,6 +118,21 @@ rsync -av --exclude raw YOU@dtn.brc.berkeley.edu:/global/scratch/users/YOU/riskd
 Keep `raw/` on scratch until you're sure you won't re-parse; then tar it
 (`tar -cf raw.tar raw && rm -r raw`) to free ~140,000 files from your file-count quota.
 
+## 6. Hand labels (work phase, week 1, on the laptop)
+
+With `RD_ROOT` pointing at the local copy:
+
+```bash
+python -m riskdiff.handlabel sample --n 600   # from the teacher sample, stratified by year
+python -m riskdiff.handlabel export           # -> $RD_ROOT/handlabel/tasks_handlabel.json
+open tools/label.html                         # load the task file; label; Export labels
+python -m riskdiff.handlabel score --labels ~/Downloads/handlabels_handlabel_600.json
+```
+
+The page shows no model labels (blind), keeps progress in the browser and needs no network.
+`score` writes `reports/handlabel_eval_handlabel.md`: agreement per field with 95% intervals,
+category kappa, the most common confusions and agreement by era, for the main run and the teacher.
+
 ## Outputs
 
 | Path under `$RD_ROOT` | One row per | Key columns |
@@ -157,4 +172,7 @@ LLM part files can contain a retried row twice: keep the `ok = true` row, else t
 pip install pandas pyarrow lxml requests openai aiohttp
 python tests/test_parse.py     # parser on 7 synthetic 10-K layouts
 bash tests/e2e_local.sh        # fake EDGAR zip -> parse -> mock vLLM -> report -> status
+python tests/test_report.py    # report on a sharded run with retry duplicates
+python tests/test_handlabel.py # handlabel sample -> export -> score
+python tests/test_label_page.py  # labeling page in headless Chrome (skips without Chrome)
 ```
