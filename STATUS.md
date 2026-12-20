@@ -101,11 +101,11 @@ No SU reserve: the user dropped it on Dec 12.
 
 ## Next: after finals (Dec 19+)
 
-- [ ] Copy results to your laptop (~15–20 GB):
+- [ ] Copy results to your laptop (~11 GB, into the repo's git-ignored `data/`, via `savio-dtn` in ~/.ssh/config):
   ```bash
   rsync -av --exclude raw YOU@dtn.brc.berkeley.edu:/global/scratch/users/YOU/riskdiff/ ./riskdiff-data/
   ```
-- [ ] Tar `raw/` on scratch to stay under the 1-million-file quota.
+- [ ] Tar `raw/` on scratch to stay under the 1-million-file quota (`bin/submit 09_archive_raw`, running Dec 20)
 - [ ] Start the work phase, week 1: load the data into DuckDB, hand-label 600 risk factors,
   and evaluate the labels.
   - [x] Hand-label tooling built Dec 20 (README section 6): `handlabel sample` draws 600 from the
@@ -208,5 +208,6 @@ No SU reserve: the user dropped it on Dec 12.
 | 2026-12-18 | 06_embed | 43434898_0,1,2,7 | COMPLETED (~1.6 h each): **64/64 embedding shards**; link 2 (43434899) cancelled itself, nothing left |
 | 2026-12-19 | 07_teacher | 43385466 / 43385467 | COMPLETED (7 h 47 min + 1 h 34 min on n0128): 49,980/49,980 rows, 100% valid, ~5,500 items/h, Qwen3.8-27B-FP8. ~350 SU |
 | 2026-12-19 | 08_report | 43535568 | COMPLETED in 3 min on savio3_htc (~0.5 SU): full-run report written. New step; report.py now reads shard_*/ runs and dedups retries |
+| 2026-12-20 | 09_archive_raw | 43592573 | running: new step packs raw/shard_XXX into one verified tar per shard and deletes the .html.gz (~160k files); ~50 s per shard, ~1 h, ~3 SU. raw/ is ~23 GB of gzip files, not 340 GB |
 | 2026-12-10 | 04_pilot | 42863221 | FAILED in 4 min (~2 SU): CUDA OOM. Under the Transformers backend Qwen4's per-layer n-gram embedding is a single unsharded 38 GiB tensor, more than any Savio GPU (A40 48 GB can't hold it plus the model). **Qwen4 dropped until vLLM supports it natively** |
 | 2026-12-10 | 04_pilot | 42859831 | FAILED in 3 min: the model repo's own processor code must run (`--trust-remote-code`); user approved Dec 10. a5000x2, Qwen4-35B-A3B-FP8 via `--model-impl transformers` (transformers 5.27.0) |
