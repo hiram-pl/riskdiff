@@ -111,12 +111,18 @@ Scratch is not backed up, and Savio now enforces soft quotas there. Copy the out
 through the data transfer node:
 
 ```bash
-# on your laptop (~15-20 GB)
-rsync -av --exclude raw YOU@dtn.brc.berkeley.edu:/global/scratch/users/YOU/riskdiff/ ./riskdiff-data/
+# on your laptop (~11 GB), from the repo root (data/ is git-ignored)
+rsync -av --exclude raw --exclude parsed_item1a-v1 --exclude logs YOU@dtn.brc.berkeley.edu:/global/scratch/users/YOU/riskdiff/ ./data/
 ```
 
-Keep `raw/` on scratch until you're sure you won't re-parse; then tar it
-(`tar -cf raw.tar raw && rm -r raw`) to free ~140,000 files from your file-count quota.
+Once parsing is frozen, pack `raw/` to free ~160,000 files from the file-count quota:
+
+```bash
+bin/submit 09_archive_raw   # raw/shard_XXX.tar per shard, verified with tar --compare before deleting
+```
+
+`_DONE` flags stay, so `02_download` never refetches. `03_parse` refuses to run on archived shards;
+to re-parse, unpack first: `cd $RD_ROOT/raw && for t in shard_*.tar; do tar -xf "$t" && rm "${t%.tar}/_ARCHIVED"; done`.
 
 ## 6. Hand labels (work phase, week 1, on the laptop)
 

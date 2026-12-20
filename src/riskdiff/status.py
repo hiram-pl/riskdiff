@@ -18,7 +18,9 @@ def main() -> None:
     print(f"manifest:   {'ready' if man.exists() else 'missing'}")
     dl = sum((paths.raw_dir(s) / '_DONE').exists() for s in range(n))
     files = sum(len(list(paths.raw_dir(s).glob('*.html.gz'))) for s in range(n) if paths.raw_dir(s).exists())
-    print(f"download:   {dl}/{n} shards done, {files:,} documents on disk")
+    arch = sum((paths.raw_dir(s) / '_ARCHIVED').exists() for s in range(n))
+    print(f"download:   {dl}/{n} shards done, {files:,} documents on disk"
+          + (f", {arch} shards archived to raw/shard_XXX.tar" if arch else ""))
     parsed = sum(paths.parsed_rf_path(s).exists() for s in range(n))
     print(f"parse:      {parsed}/{n} shards")
     llm = sum((paths.llm_dir(run, s) / '_DONE').exists() for s in range(n))

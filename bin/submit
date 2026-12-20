@@ -10,7 +10,7 @@
 # on the last ID:  bin/submit 05_extract --chain 6 | awk '/Submitted/{id=$4} END{print id}'
 #
 # Steps (see README):  00_smoke_cpu  00_smoke_gpu  01_manifest  01b_models  02_download
-#                      03_parse  04_pilot  05_extract  06_embed  07_teacher  08_report
+#                      03_parse  04_pilot  05_extract  06_embed  07_teacher  08_report  09_archive_raw
 # Override settings per call, e.g.:
 #   RD_GPU_PROFILE=a5000 RD_MODEL=Qwen/Qwen3.6-35B-A3B-FP8 bin/submit 04_pilot
 set -euo pipefail

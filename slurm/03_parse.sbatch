@@ -9,5 +9,11 @@
 set -euo pipefail
 source "$SLURM_SUBMIT_DIR/config.env"
 source "$RD_VENV/bin/activate"
+# raw/ archived by 09_archive_raw: parsing now would find no documents. Unpack first.
+if compgen -G "$RD_ROOT/raw/shard_*/_ARCHIVED" > /dev/null; then
+  echo "raw/ is archived. Unpack before parsing:" >&2
+  echo "  cd $RD_ROOT/raw && for t in shard_*.tar; do tar -xf \"\$t\" && rm \"\${t%.tar}/_ARCHIVED\"; done" >&2
+  exit 1
+fi
 python -m riskdiff.parse_item1a --workers "${SLURM_CPUS_ON_NODE:-32}" ${RD_PARSE_ARGS:-}  # e.g. RD_PARSE_ARGS=--force
 python -m riskdiff.report --parse-only --out "$RD_ROOT/reports/parse_report.md"
